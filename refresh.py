@@ -530,7 +530,7 @@ def races() -> list[dict]:
             print(f"  race skipped (date must be YYYY-MM-DD): {r.get('name')!r}")
             continue
         kind = str(r.get("type") or "road").lower()
-        out.append({"date": d.isoformat(), "name": str(r.get("name") or "Race"),
+        out.append({"date": d.isoformat(), "time": r.get("time"), "name": str(r.get("name") or "Race"),
                     "distance": r.get("distance"), "type": kind if kind in RACE_TYPES else "other",
                     "location": r.get("location"), "goal": r.get("goal"), "url": r.get("url"),
                     "priority": str(r.get("priority") or "B").upper()[:1]})
@@ -809,6 +809,7 @@ def training_plan(weekly, runs, activities, zone_info, race_list) -> dict:
             if race:
                 item.update(session="race", km=round(race["km"], 1), race=race["name"], priority=race["priority"],
                             detail=f"{race['name']} ({race.get('distance') or str(round(race['km'], 1)) + ' km'})"
+                                   + (f" at {race['time']}" if race.get("time") else "")
                                    + (f" · goal {race['goal']}" if race.get("goal") else "")
                                    + (" · run it as a training race" if race["priority"] == "C" else ""))
             elif slot and not (week_races and (slot == "long" or (d < max(r["d"] for r in week_races)
@@ -844,7 +845,7 @@ def training_plan(weekly, runs, activities, zone_info, race_list) -> dict:
     for it in weekly["days"]:
         if it["date"] > today.isoformat() and (it.get("session") or it.get("gym") or it.get("sport")):
             days.insert(0, {"date": it["date"], "phase": "current", "session": it.get("session"), "km": it.get("km"),
-                            "detail": it.get("detail"), **({"gym": it["gym"]} if it.get("gym") else {}),
+                            "detail": it.get("detail"), **({"race": it["race"], "priority": it["priority"]} if it.get("race") else {}), **({"gym": it["gym"]} if it.get("gym") else {}),
                             **({"sport": it["sport"]} if it.get("sport") else {})})
     days.sort(key=lambda d: d["date"])
     return {"weeks": weeks, "days": days, "goal": goals[0]["name"] if goals else None,
@@ -875,10 +876,13 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
     strength_days = {a["date"] for a in activities if a["type"] == "hybrid"}
     sport_logged = {(a["date"], a["type"]) for a in activities}
 
+    week_races = {r["date"]: r for r in races() if monday.isoformat() <= r["date"] <= (monday + timedelta(days=6)).isoformat()}
     days = []
     for wd in range(7):
         ds = (monday + timedelta(days=wd)).isoformat()
         session = next((k for d, k in PLAN if d == wd), None)
+        if ds in week_races or (session == "long" and week_races):
+            session = None        # the race is this week's long effort
         item = {"date": ds, "weekday": WEEKDAYS[wd], "session": session, "sport": sport_days.get(wd),
                 "done_km": round(run_by_day.get(ds, 0), 2) or None}
         if item["sport"]:
@@ -886,7 +890,15 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
         if wd in gym_plan:
             item["gym"] = gym_plan[wd]
             item["gym_done"] = ds in strength_days
-        if session:
+        race = week_races.get(ds)
+        if race:
+            item.update(session="race", km=round(race_km(race), 1), race=race["name"], priority=race["priority"],
+                        detail=f"{race['name']}" + (f" at {race['time']}" if race.get("time") else "")
+                               + (f" · goal {race['goal']}" if race.get("goal") else "")
+                               + (" · a fun/training race: enjoy it, don't go all-out" if race["priority"] == "C" else ""))
+            item["status"] = ("done" if (item["done_km"] or 0) >= 0.6 * item["km"] else "missed") if ds < today.isoformat() \
+                else "today" if ds == today.isoformat() else "planned"
+        elif session:
             km = run_target * weight.get(session, .3) / total_w
             if session == "long":
                 km = min(km, recent_long * 1.1)

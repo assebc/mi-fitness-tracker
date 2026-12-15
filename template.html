@@ -835,7 +835,7 @@ function renderCalendar() {
       const ds = ymd(new Date(CAL_YEAR, m, d)), acts = byDay[ds] || [], race = raceDay[ds];
       const pl = ds > today && !race ? planDay[ds] : null;
       if (acts.length) { n += acts.length; km += acts.reduce((t, a) => t + (a.km || a.km_est || 0), 0); }
-      const tip = [race ? `🏁 ${race.name}${race.distance ? " · " + race.distance : ""}` : "", ...acts.map(a => `${T(a.type).label} ${a.time}${a.km ? " · " + a.km.toFixed(1) + " km" : ""} · ${fmtDur(a.min)}`)].filter(Boolean).join("\n");
+      const tip = [race ? `🏁 ${race.name}${race.time ? " · " + race.time : ""}${race.distance ? " · " + race.distance : ""}` : "", ...acts.map(a => `${T(a.type).label} ${a.time}${a.km ? " · " + a.km.toFixed(1) + " km" : ""} · ${fmtDur(a.min)}`)].filter(Boolean).join("\n");
       const cls = ["cal-d", acts.length && "on", race && "race " + race.priority, pl && "plan", ds === today && "today"].filter(Boolean).join(" ");
       const pk = pl && PLAN_KIND[pl.session];
       const plTip = pl ? [pk && `Planned: ${pk.label}${pl.km ? " · " + pl.km + " km" : ""}`, pl.gym && "Gym: " + pl.gym, pl.sport && T(pl.sport).label].filter(Boolean).join("\n") : "";
@@ -866,10 +866,10 @@ function renderCalendar() {
       const name = r.url ? `<a href="${encodeURI(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name);
       const meta = [r.distance && esc(String(r.distance)), r.type, r.location && esc(r.location)].filter(Boolean).join(" · ");
       return `<div class="race ${r.priority}${dd < 0 ? " past" : ""}">
-        <div class="rd"><span>${RACE_ICON[r.type] || "🏅"} ${new Date(r.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span><span class="pri">${r.priority}</span></div>
+        <div class="rd"><span>${RACE_ICON[r.type] || "🏅"} ${new Date(r.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}${r.time ? " · " + esc(r.time) : ""}</span><span class="pri">${r.priority}</span></div>
         <div class="rn">${name}</div><div class="rm">${meta}</div>
         ${r.goal ? `<div class="rm">Goal: <b>${esc(String(r.goal))}</b></div>` : ""}
-        <div class="rc">${dd < 0 ? "Done" : dd === 0 ? "Today!" : `${dd} days · ${wk} weeks`}</div></div>`; }).join("")}</div>`
+        <div class="rc">${dd < 0 ? "Done" : dd === 0 ? "Today!" : `${dd} day${dd === 1 ? "" : "s"}${wk ? ` · ${wk} week${wk === 1 ? "" : "s"}` : ""}`}</div></div>`; }).join("")}</div>`
     : `<p class="races-empty">Add races to <code>athlete.json</code> under <code>"races"</code>, e.g.<br>
        <code>{"date": "2027-04-25", "name": "Porto Half", "distance": "21.1 km", "type": "road", "goal": "1:45:00", "priority": "A"}</code></p>`;
 }
@@ -889,7 +889,7 @@ function renderZones() {
     <div class="zp">${z.pace[0] && z.pace[1] ? `${z.pace[1]}–${z.pace[0]} /km${z.extrapolated ? ' <span title="Outside the heart-rate range of your recent runs, so less certain">≈</span>' : ""}` : "–"}</div></div>`).join("");
 }
 
-const SESSION = { easy: "Easy run", intervals: "Intervals", tempo: "Tempo run", long: "Long run" };
+const SESSION = { easy: "Easy run", intervals: "Intervals", tempo: "Tempo run", long: "Long run", race: "🏁 Race" };
 function renderPlan() {
   const P = DATA.plan;
   if (!P) return;

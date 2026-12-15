@@ -74,8 +74,9 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
 
 **Header**
 - Strava profile (photo, name, link) and best marks: 5 km, 10 km, half marathon, marathon,
-  Hyrox, Hyrox doubles, 50 km and 100 km. Set both in `athlete.json`; marks left `null` are
-  detected from Mi Fitness runs of about that distance (marked "auto"). Hyrox can't be detected.
+  Hyrox, Hyrox doubles, 50 km, 100 km and backyard distance. Set both in `athlete.json`;
+  distance marks left `null` are detected from Mi Fitness runs of about that distance.
+  Hyrox and backyard can't be detected.
 
 **Overview**
 - **Heart-rate zones:** five zones by the heart-rate-reserve (Karvonen) method, with max HR

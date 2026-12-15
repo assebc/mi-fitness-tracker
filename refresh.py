@@ -372,7 +372,7 @@ def athlete_info() -> dict:
 
 BEST_DISTANCES = [("5k", "5 km", 5.0), ("10k", "10 km", 10.0), ("half_marathon", "Half marathon", 21.0975),
                   ("marathon", "Marathon", 42.195), ("hyrox", "Hyrox", None), ("hyrox_doubles", "Hyrox doubles", None),
-                  ("50k", "50 km", 50.0), ("100k", "100 km", 100.0)]
+                  ("50k", "50 km", 50.0), ("100k", "100 km", 100.0), ("backyard", "Backyard", None)]
 
 
 def _fmt_time(sec: float) -> str:

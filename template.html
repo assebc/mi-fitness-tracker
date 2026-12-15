@@ -147,7 +147,28 @@ header > div:first-child { flex: 1 1 520px; min-width: 0; }
 .plan-days .st { font-size: 11px; font-weight: 650; }
 .plan-days .st.done { color: var(--good-text); } .plan-days .st.missed { color: var(--ink2); }
 .empty { color: var(--ink2); padding: 40px 0; text-align: center; }
-footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
+/* Large screens: tighter spacing so the overview fits one screen; charts take the remaining height */
+@media (min-width: 1300px) {
+  main { padding: 14px clamp(12px, 1.5vw, 24px) 12px; }
+  header { margin-bottom: 12px; }
+  .card { padding: 12px 16px; }
+  .top-row, .plan, .suggest, .avg { margin-bottom: 12px; }
+  .grid { gap: 12px; }
+  .tiles { gap: 10px; }
+  .tile .value { font-size: 23px; }
+  .zones { margin-top: 10px; }
+  .zone { padding: 8px 14px; }
+  .zones-sub { margin-top: 4px; }
+  .plan-days { margin-top: 8px; }
+  .plan-days li { min-height: 0; padding: 6px 10px; }
+  .plan-days .pk { font-size: 18px; }
+  .plan-days .pg { margin-top: 6px; padding-top: 6px; }
+  .suggest ul { margin-top: 8px; gap: 8px; }
+  .suggest li { padding: 8px 10px; }
+  .avg-row { margin-top: 6px; }
+  .chart svg { margin-top: 4px; }
+  details { margin-top: 4px; }
+}
 </style>
 </head>
 <body>
@@ -222,7 +243,6 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     </section>
   </div>
 
-  <footer>Data: Mi Fitness (Xiaomi cloud) via mifit. Run <code>refresh.py</code> to update.</footer>
 </main>
 
 <script>
@@ -266,7 +286,7 @@ function chart(container, opts) {
     const e = document.createElement("div"); e.className = "empty"; e.textContent = "No data in this range";
     container.appendChild(e); return;
   }
-  const W = Math.max(320, container.clientWidth - 36), H = 220, m = { t: 10, r: 12, b: 24, l: 40 };
+  const W = Math.max(320, container.clientWidth - 36), H = opts.height || CHART_H, m = { t: 10, r: 12, b: 24, l: 40 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (opts.ref) { lo = Math.min(lo, opts.ref.value); hi = Math.max(hi, opts.ref.value); }
@@ -380,6 +400,19 @@ function syncRow(card, open) {
     const d = c.querySelector("details");
     if (d && d.open !== open) d.open = open;   // equality check stops toggle ping-pong
   }
+}
+
+// Chart height: what's left of the window below the charts' row, so the overview fits one screen
+// without scrolling (clamped to 120-220 px). Recomputed on every render and resize.
+let CHART_H = 220;
+function fitCharts(gridSel) {
+  const grid = $(gridSel);
+  if (!grid || !grid.offsetParent) return;
+  const card = grid.querySelector(".chart");
+  const top = grid.getBoundingClientRect().top + scrollY;
+  const head = card ? [...card.children].filter(n => n.tagName === "H2" || n.classList.contains("sub")).reduce((t, n) => t + n.offsetHeight, 0) : 40;
+  const chrome = head + 24 /* card padding */ + 22 /* legend */ + 20 /* show data */ + 12 /* page bottom */ + 8;
+  CHART_H = Math.max(120, Math.min(220, Math.floor(innerHeight - top - chrome)));
 }
 
 function rolling(xs, k) {
@@ -566,6 +599,8 @@ function renderOverview() {
   $("#suggestions").innerHTML = DATA.suggestions.map(s =>
     `<li><span class="badge ${s.level}">${badge[s.level]}</span><div><b>${s.title}</b><span class="d">${s.detail}</span></div></li>`).join("");
 
+  renderPlan();
+  fitCharts("#view-overview .grid");
   // Charts
   chart($("#c-weekly"), {
     x: Wk.map(w => w.week),
@@ -600,8 +635,6 @@ function renderOverview() {
     tip: i => `<b>${fmtDate(S[i].date)}</b><br>${S[i].steps == null ? "–" : S[i].steps.toLocaleString()} steps`,
     table: { cols: ["Date", "Steps", "Active min"], rows: S.map(d => [d.date, d.steps, d.active_min]) },
   });
-
-  renderPlan();
 }
 
 document.querySelectorAll(".range button").forEach(b => b.addEventListener("click", () => {
@@ -610,7 +643,7 @@ document.querySelectorAll(".range button").forEach(b => b.addEventListener("clic
 }));
 addEventListener("hashchange", render);
 if (!DATA) $("main").innerHTML = '<p class="empty">No data. Run refresh.py.</p>';
-if (DATA) $("#gen").textContent = `Updated ${DATA.generated}`;
+if (DATA) $("#gen").textContent = `Updated ${DATA.generated} · data from Mi Fitness`;
 if (DATA && DATA.demo) $("#demo").hidden = false;
 if (DATA) renderHeader();
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });

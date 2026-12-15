@@ -40,6 +40,12 @@ h1 { font-size: 22px; margin: 0; font-weight: 650; }
 h2 { font-size: 15px; margin: 0 0 2px; font-weight: 620; }
 .suggest { margin-bottom: 16px; }
 .avg { margin-bottom: 16px; }
+/* Summary tiles and per-run averages share one row on wide screens, stack on narrow ones */
+.top-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-bottom: 16px; }
+.top-row .tiles { flex: 1 1 760px; margin: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.top-row .avg { flex: 1 1 400px; margin: 0; }
+.top-row .avg .avg-row { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+@media (max-width: 1800px) { .top-row .tiles { flex: 1 1 100%; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); } }
 .avg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-top: 10px; }
 .avg-row .label { color: var(--ink2); font-size: 12px; }
 .avg-row .value { font-size: 22px; font-weight: 650; }
@@ -98,6 +104,7 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .acts td.what b { font-weight: 600; }
 .acts td.what span { color: var(--ink2); font-size: 12px; display: block; }
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.side .bests { align-self: stretch; justify-content: space-between; }
 .athlete { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; padding: 4px 12px 4px 4px;
   border: 1px solid var(--ring); border-radius: 24px; background: var(--surface); }
 .athlete img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
@@ -120,7 +127,8 @@ header > div:first-child { flex: 1 1 520px; min-width: 0; }
 .zone .zt { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zone .zt b { color: var(--zc); margin-right: 4px; }
 .zone .unit { font-size: 13px; color: var(--ink2); font-weight: 400; }
-.zone .zb { font-weight: 650; font-size: 20px; margin-top: 2px; }
+.zone .zb { font-weight: 650; font-size: 20px; margin-top: 2px; white-space: nowrap; }
+@media (max-width: 1500px) { .zone { padding: 10px 12px; } .zone .zb { font-size: 16px; } .zone .unit { font-size: 12px; } }
 .zone .zp { color: var(--ink2); font-size: 13px; }
 .zones-sub { color: var(--ink2); font-size: 12px; margin-top: 6px; }
 .plan { margin-bottom: 16px; }
@@ -172,13 +180,14 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
 
   <div class="card demo" id="demo" hidden><b>Demo data.</b> These numbers are synthetic. Log in with <code>.venv/bin/mifit login</code>, then run <code>refresh.py</code> to load your own.</div>
   <div class="view" id="view-overview">
-  <section class="tiles" id="tiles"></section>
-
-  <section class="card avg">
-    <h2>Per-run averages</h2>
-    <div class="sub" id="avg-sub"></div>
-    <div class="avg-row" id="avg-row"></div>
-  </section>
+  <div class="top-row">
+    <section class="tiles" id="tiles"></section>
+    <section class="card avg">
+      <h2>Per-run averages</h2>
+      <div class="sub" id="avg-sub"></div>
+      <div class="avg-row" id="avg-row"></div>
+    </section>
+  </div>
 
   <section class="card plan">
     <h2>This week's plan</h2>
@@ -197,7 +206,6 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     <div class="card chart" id="c-pace"><h2>Run pace</h2><div class="sub">min/km per run, axis flipped so higher means faster. Line: rolling average of 5 runs.</div></div>
     <div class="card chart" id="c-load"><h2>Training load</h2><div class="sub">Heart-rate-weighted load (TRIMP): 7-day vs 28-day average</div></div>
     <div class="card chart" id="c-rhr"><h2>Resting heart rate</h2><div class="sub">bpm per day. A falling trend usually means better fitness.</div></div>
-    <div class="card chart" id="c-sleep"><h2>Sleep</h2><div class="sub">hours asleep per night</div></div>
     <div class="card chart" id="c-steps"><h2>Daily steps</h2><div class="sub">steps per day vs your goal</div></div>
   </section>
 
@@ -517,7 +525,7 @@ function renderOverview() {
   const pace = r => { const km = r.reduce((a, x) => a + x.km, 0); return km ? r.reduce((a, x) => a + x.pace * x.km, 0) / km : null; };
   const p28 = pace(runs28), p56 = pace(runs56);
   const rhr7 = mean(last7.map(d => d.rhr)), rhrP = mean(prev7.map(d => d.rhr));
-  const sl7 = mean(last7.map(d => d.sleep_min)), st7 = mean(last7.map(d => d.steps));
+  const st7 = mean(last7.map(d => d.steps));
   const delta = (cur, prev, fmt, betterLower) => {
     if (cur == null || prev == null) return "";
     const diff = cur - prev; if (Math.abs(diff) < 1e-9) return '<div class="delta">same as before</div>';
@@ -530,7 +538,6 @@ function renderOverview() {
     ["Avg pace (28 d)", fmtPace(p28), "/km", delta(p28, p56, s => fmtPace(s), true)],
     ["Runs (28 d)", runs28.length, "", `<div class="delta">${runs28.reduce((a, r) => a + r.km, 0).toFixed(0)} km total</div>`],
     ["Resting HR (7 d)", rhr7 == null ? "–" : rhr7.toFixed(0), "bpm", delta(rhr7, rhrP, v => v.toFixed(1), true)],
-    ["Sleep (7 d)", sl7 == null ? "–" : (sl7 / 60).toFixed(1), "h", ""],
     ["Steps (7 d)", st7 == null ? "–" : Math.round(st7).toLocaleString(), "/day", `<div class="delta ${st7 >= goal ? "up" : ""}">goal ${goal.toLocaleString()}</div>`],
   ];
   $("#tiles").innerHTML = tiles.map(([l, v, u, d]) => `<div class="card tile"><div class="label">${l}</div><div class="value">${v}<span class="unit">${u}</span></div>${d}</div>`).join("");
@@ -540,7 +547,7 @@ function renderOverview() {
   const Rp = DATA.runs.filter(r => r.date >= prevCut && r.date < cut);
   const avgOf = (rs, f) => mean(rs.map(f));
   const cmp = (cur, prev, fmt) => cur == null || prev == null ? "" :
-    `<div class="delta">${cur >= prev ? "▲" : "▼"} ${fmt(Math.abs(cur - prev))} vs previous ${DAYS} days</div>`;
+    `<div class="delta">${cur >= prev ? "▲" : "▼"} ${fmt(Math.abs(cur - prev))} vs prev. ${DAYS} d</div>`;
   const kmh = rs => { const km = rs.reduce((a, r) => a + r.km, 0), h = rs.reduce((a, r) => a + r.min, 0) / 60; return h ? km / h : null; };
   const avgTiles = [
     ["Distance", avgOf(R, r => r.km), v => v.toFixed(1), "km"],
@@ -586,12 +593,6 @@ function renderOverview() {
     series: [{ values: S.map(d => d.rhr), color: "--s1", kind: "line" }],
     tip: i => `<b>${fmtDate(S[i].date)}</b><br>${S[i].rhr ?? "–"} bpm`,
     table: { cols: ["Date", "Resting HR"], rows: S.map(d => [d.date, d.rhr]) },
-  });
-  chart($("#c-sleep"), {
-    x: S.map(d => d.date), ref: { value: 7, label: "7 h" }, yFmt: v => v + "h",
-    series: [{ values: S.map(d => d.sleep_min == null ? null : +(d.sleep_min / 60).toFixed(2)), color: "--s1", kind: "bar" }],
-    tip: i => `<b>${fmtDate(S[i].date)}</b><br>${S[i].sleep_min == null ? "–" : (S[i].sleep_min / 60).toFixed(1) + " h"}${S[i].deep_min ? ` · deep ${S[i].deep_min} min` : ""}`,
-    table: { cols: ["Date", "Hours", "Deep min"], rows: S.map(d => [d.date, d.sleep_min == null ? null : (d.sleep_min / 60).toFixed(1), d.deep_min]) },
   });
   chart($("#c-steps"), {
     x: S.map(d => d.date), ref: { value: goal, label: `goal ${goal.toLocaleString()}` }, yFmt: v => v >= 1000 ? v / 1000 + "k" : v,

@@ -51,6 +51,7 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
    - `TZ`: your timezone, e.g. `Europe/Lisbon`. Default `UTC`. Sets where each day starts and ends.
    - `MIFIT_REGION`: force a Mi Fitness region (`de`, `sg`, `us`, `ru`, `i2`, `cn`).
      It's auto-detected if unset.
+   - `RUN_CODES`: Xiaomi sport codes counted as running. Default `1,5` (outdoor and trail runs).
 
 > **Your dashboard is public.** GitHub Pages sites on free plans are public, so anyone
 > with the link can see your health data and running schedule. If you don't want
@@ -96,7 +97,7 @@ The suggestions are heuristics, not medical advice.
 
 ## Notes
 
-- **Running detection:** only Xiaomi sport code `1` (outdoor run) counts as running.
-  If treadmill runs are missing, find their `source_sport_code` in `data/workouts.json`
-  and add it to `RUN_CODES` in `refresh.py`.
+- **Running detection:** Xiaomi sport codes `1` (outdoor run) and `5` (trail run) count
+  as running. If other runs (e.g. treadmill) are missing, find their `source_sport_code`
+  in `data/workouts.json` and set `RUN_CODES` (environment or repo variable), e.g. `1,3,5`.
 - mifit is unofficial and can break when Xiaomi changes its cloud.

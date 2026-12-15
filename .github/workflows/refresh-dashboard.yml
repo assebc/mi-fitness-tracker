@@ -29,8 +29,10 @@ jobs:
       # Optional repository variables (Settings > Secrets and variables > Actions > Variables):
       #   TZ            your timezone, e.g. Europe/Lisbon (day boundaries for daily stats)
       #   MIFIT_REGION  force a Mi Fitness region (de, sg, us, ru, i2, cn); auto-detected if unset
+      #   RUN_CODES     Xiaomi sport codes counted as running (default 1,5: outdoor and trail)
       TZ: ${{ vars.TZ || 'UTC' }}
       MIFIT_REGION: ${{ vars.MIFIT_REGION }}
+      RUN_CODES: ${{ vars.RUN_CODES || '1,5' }}
     steps:
       - uses: actions/checkout@v4
 

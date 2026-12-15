@@ -3,6 +3,8 @@ name: Refresh dashboard
 on:
   schedule:
     - cron: "0 */12 * * *"   # every 12 hours (00:00 and 12:00 UTC)
+  push:
+    branches: [master]        # and whenever the repo is updated
   workflow_dispatch:          # manual run from the Actions tab
     inputs:
       days:
@@ -29,7 +31,8 @@ jobs:
       TZ: ${{ vars.TZ || 'UTC' }}
       MIFIT_REGION: ${{ vars.MIFIT_REGION }}
       ACTIVITY_CODES: ${{ vars.ACTIVITY_CODES }}
-      ESTIMATE_KMH: ${{ vars.ESTIMATE_KMH }}  # km/h per activity for estimated distances, e.g. padel:2.5,football:5
+      ESTIMATE_KMH: ${{ vars.ESTIMATE_KMH }}
+      PLAN: ${{ vars.PLAN }}                  # weekly sessions, e.g. mon:easy,wed:intervals,sat:long  # km/h per activity for estimated distances, e.g. padel:2.5,football:5
     steps:
       - uses: actions/checkout@v4
 

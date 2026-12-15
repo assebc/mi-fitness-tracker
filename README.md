@@ -52,6 +52,7 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
    - `MIFIT_REGION`: force a Mi Fitness region (`de`, `sg`, `us`, `ru`, `i2`, `cn`).
      It's auto-detected if unset.
    - `ACTIVITY_CODES`: how Xiaomi sport codes map to activity types (see below).
+   - `ESTIMATE_KMH`: typical km/h per activity for estimated distances, e.g. `padel:2.5,football:5,tennis:3`.
 
 > **Your dashboard is public.** GitHub Pages sites on free plans are public, so anyone
 > with the link can see your health data and running schedule. If you don't want
@@ -82,6 +83,9 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
   football and walk
 - Weekly training time stacked by activity
 - Recent activities with an icon per type, filterable by type
+- Estimated distance (marked ≈) for sessions without GPS: steps × your walking stride when
+  the workout has steps, otherwise a typical speed for the sport (`ESTIMATE_KMH`, default
+  `padel:2.5,football:5` km/h; add any sport you map in `ACTIVITY_CODES`)
 
 **Training suggestions**, based on:
   - recovery: resting HR vs your baseline and recent sleep

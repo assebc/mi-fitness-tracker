@@ -52,6 +52,15 @@ def _parse_activity_codes(spec: str) -> dict[int, str]:
 ACTIVITY_CODES = _parse_activity_codes(os.environ.get("ACTIVITY_CODES", "").strip() or DEFAULT_ACTIVITY_CODES)
 
 
+# Estimated distance for sessions without GPS. A workout with steps uses your own
+# stride length (from GPS walks); otherwise a typical speed in km/h for the activity.
+# Override or add sports with ESTIMATE_KMH, e.g. "padel:2.5,football:5,tennis:3".
+# Rough recreational averages: padel covers about 2-3 km per match, football 4-6 km per hour.
+DEFAULT_ESTIMATE_KMH = "padel:2.5,football:5"
+ESTIMATE_KMH = {k.strip().lower(): float(v) for k, v in
+                (p.split(":", 1) for p in (os.environ.get("ESTIMATE_KMH", "").strip() or DEFAULT_ESTIMATE_KMH).split(",") if ":" in p)}
+
+
 def activity_type(w: dict) -> str:
     return ACTIVITY_CODES.get(w.get("source_sport_code")) or ("run" if w.get("sport") == "running" else "other")
 
@@ -239,6 +248,12 @@ def analyse() -> dict:
         return dur * x * 0.64 * math.exp(1.92 * x)  # Banister TRIMP
 
     load_by_day: dict[str, float] = {}
+    # Personal walking stride (m/step) from GPS walks, for step-based estimates
+    strides = [w["distance_m"] / w["steps"] for w in wk
+               if activity_type(w) == "walk" and w.get("distance_m") and w.get("steps")]
+    height = (profile or {}).get("height_cm")
+    stride = statistics.median(strides) if strides else (height * 0.00415 if height else 0.75)
+
     runs, activities = [], []
     for w in wk:
         ds = _local_day(w).isoformat()
@@ -251,8 +266,15 @@ def analyse() -> dict:
         start = (datetime.fromtimestamp(w["start_epoch_s"] + off, tz=timezone.utc) if off is not None
                  else datetime.fromtimestamp(w["start_epoch_s"]))
         km = (w.get("distance_m") or 0) / 1000
+        est = None
+        if not km:
+            if w.get("steps"):
+                est = w["steps"] * stride / 1000
+            elif kind in ESTIMATE_KMH and w.get("duration_s"):
+                est = ESTIMATE_KMH[kind] * w["duration_s"] / 3600
         activities.append({"date": ds, "time": start.strftime("%H:%M"), "type": kind,
                            "km": round(km, 2) if km else None,
+                           "km_est": round(est, 2) if est else None,
                            "min": round((w.get("duration_s") or 0) / 60, 1),
                            "hr": w.get("avg_hr_bpm"), "kcal": w.get("total_kcal") or w.get("active_kcal"),
                            "load": round(load), "code": w.get("source_sport_code")})

@@ -157,6 +157,7 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     <section class="card chart" id="c-mix"><h2>Weekly training time by activity</h2><div class="sub">hours per week (Mon-Sun)</div></section>
     <section class="card runs">
       <h2>Recent activities</h2>
+      <div class="sub">≈ marks an estimated distance (no GPS): steps × your stride, or a typical speed for the sport.</div>
       <div class="chips" id="chips" role="group" aria-label="Filter activities"></div>
       <div id="acts"></div>
     </section>
@@ -337,7 +338,8 @@ const TYPES = {
   walk:     { label: "Walk",      icon: "🚶", color: "--s0" },
   other:    { label: "Other",     icon: "•",  color: "--s0" },
 };
-const T = k => TYPES[k] || TYPES.other;
+// Types added via ACTIVITY_CODES that aren't listed above get a generic icon and their name as label
+const T = k => TYPES[k] || { label: k ? k[0].toUpperCase() + k.slice(1).replace(/_/g, " ") : "Other", icon: "🏅", color: "--s0" };
 const icon = (k, sm) => `<span class="icon${sm ? " sm" : ""}" style="--c:var(${T(k).color})" role="img" aria-label="${T(k).label}"><i>${T(k).icon}</i></span>`;
 const fmtDur = m => { const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${String(mm).padStart(2, "0")}m` : `${mm}m`; };
 const SHOWN = new Set(["run", "trail", "swim", "hybrid", "padel", "football"]);  // walks & other off by default
@@ -361,13 +363,15 @@ function cutoffDate() { const c = new Date(); c.setDate(c.getDate() - DAYS + 1);
 function renderActivities() {
   const cut = cutoffDate();
   const A = (DATA.activities || []).filter(a => a.date >= cut);
-  const keys = Object.keys(TYPES).filter(k => A.some(a => a.type === k));
+  const keys = [...Object.keys(TYPES), ...new Set(A.map(a => a.type))].filter((k, i, all) => all.indexOf(k) === i && A.some(a => a.type === k));
 
   // per-type tiles
   $("#act-tiles").innerHTML = keys.map(k => {
-    const xs = A.filter(a => a.type === k), min = xs.reduce((t, a) => t + a.min, 0), km = xs.reduce((t, a) => t + (a.km || 0), 0);
+    const xs = A.filter(a => a.type === k), min = xs.reduce((t, a) => t + a.min, 0);
+    const km = xs.reduce((t, a) => t + (a.km || 0), 0), est = xs.reduce((t, a) => t + (a.km ? 0 : a.km_est || 0), 0);
+    const dist = km >= 0.5 ? ` · ${km.toFixed(k === "swim" ? 1 : 0)} km` : est >= 0.5 ? ` · <span title="Estimated: no GPS for these sessions">≈${est.toFixed(0)} km</span>` : "";
     return `<div class="card act-tile">${icon(k)}<div><div class="label">${T(k).label}</div><div class="value">${xs.length}<span class="unit"> sessions</span></div>
-      <div class="delta">${fmtDur(min)}${km >= 0.5 ? ` · ${km.toFixed(k === "swim" ? 1 : 0)} km` : ""}</div></div></div>`;
+      <div class="delta">${fmtDur(min)}${dist}</div></div></div>`;
   }).join("") || '<p class="empty">No activities in this range</p>';
 
   // weekly hours by type (stacked), only shown types
@@ -393,7 +397,7 @@ function renderActivities() {
   const pace = a => !a.km ? "–" : a.type === "swim" ? `${fmtPace(a.min * 60 / (a.km * 10))}/100m` : (a.type === "run" || a.type === "trail" || a.type === "walk") ? `${fmtPace(a.min * 60 / a.km)}/km` : "–";
   $("#acts").innerHTML = list.length ? `<table class="acts"><thead><tr><th>Activity</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>kcal</th><th>Load</th></tr></thead><tbody>${
     list.map(a => `<tr><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
-      <td>${a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(2) + " km") : "–"}</td><td>${fmtDur(a.min)}</td><td>${pace(a)}</td>
+      <td>${a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(2) + " km") : a.km_est ? `<span title="Estimated: no GPS for this session">≈${a.km_est.toFixed(1)} km</span>` : "–"}</td><td>${fmtDur(a.min)}</td><td>${pace(a)}</td>
       <td>${a.hr ?? "–"}</td><td>${a.kcal ?? "–"}</td><td>${a.load}</td></tr>`).join("")}</tbody></table>`
     : '<p class="empty">No activities for the selected filters</p>';
 }

@@ -29,6 +29,7 @@ jobs:
       TZ: ${{ vars.TZ || 'UTC' }}
       MIFIT_REGION: ${{ vars.MIFIT_REGION }}
       ACTIVITY_CODES: ${{ vars.ACTIVITY_CODES }}
+      ESTIMATE_KMH: ${{ vars.ESTIMATE_KMH }}  # km/h per activity for estimated distances, e.g. padel:2.5,football:5
     steps:
       - uses: actions/checkout@v4
 

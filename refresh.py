@@ -28,10 +28,10 @@ OUT = ROOT / "dashboard.html"
 TEMPLATE = ROOT / "template.html"
 DEMO_MARKER = DATA / ".demo"  # present while ./data holds synthetic demo data
 
-# Xiaomi sport codes counted as running: 1 = outdoor run, 5 = trail run. If other
-# runs (e.g. treadmill) don't show up, find their `source_sport_code` in
-# data/workouts.json and add it here, or set RUN_CODES, e.g. RUN_CODES="1,3,5".
-RUN_CODES = {int(c) for c in os.environ.get("RUN_CODES", "1,5").split(",") if c.strip()}
+# Xiaomi sport codes counted as running: 1 = outdoor run, 3 = treadmill / indoor
+# run, 5 = trail run. If other runs don't show up, find their `source_sport_code` in
+# data/workouts.json and add it here, or set RUN_CODES, e.g. RUN_CODES="1,3,5,7".
+RUN_CODES = {int(c) for c in os.environ.get("RUN_CODES", "1,3,5").split(",") if c.strip()}
 
 # Mi Fitness regional server holding your data. mifit can't always tell the region
 # at login and then falls back to "cn", which returns nothing for non-China accounts.

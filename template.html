@@ -270,7 +270,7 @@ function render() {
   };
   const tiles = [
     ["This week", thisWeek.km.toFixed(1), "km", `<div class="delta">${thisWeek.runs} run${thisWeek.runs === 1 ? "" : "s"}</div>`],
-    ["4-week avg", avg4 == null ? "–" : avg4.toFixed(1), "km/wk", ""],
+    ["Weekly avg (last 4 wks)", avg4 == null ? "–" : avg4.toFixed(1), "km/wk", `<div class="delta">${DATA.weeks.slice(-5, -1).map(w => Math.round(w.km)).join(" · ")} km</div>`],
     ["Avg pace (28 d)", fmtPace(p28), "/km", delta(p28, p56, s => fmtPace(s), true)],
     ["Runs (28 d)", runs28.length, "", `<div class="delta">${runs28.reduce((a, r) => a + r.km, 0).toFixed(0)} km total</div>`],
     ["Resting HR (7 d)", rhr7 == null ? "–" : rhr7.toFixed(0), "bpm", delta(rhr7, rhrP, v => v.toFixed(1), true)],

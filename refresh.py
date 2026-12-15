@@ -451,6 +451,9 @@ def zones(workouts, runs, rhr_base) -> dict:
     return {"hr_max": hr_max, "hr_rest": rest, "runs_used": len(sample), "zones": out, "has_pace": bool(fit)}
 
 
+SESSION_NAMES = {"easy": "an easy run", "intervals": "intervals", "tempo": "a tempo run", "long": "the long run"}
+
+
 def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
     """This week's sessions with target distances, sized from recent total weekly volume."""
     today = date.today()
@@ -497,6 +500,9 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
     run_by_day = {}
     for r in runs:
         run_by_day[r["date"]] = run_by_day.get(r["date"], 0) + r["km"]
+    gym_plan = {WEEKDAYS.index(k.strip().lower()[:3]): v for k, v in (_athlete_config().get("gym_plan") or {}).items()
+                if k.strip().lower()[:3] in WEEKDAYS and v}
+    strength_days = {a["date"] for a in activities if a["type"] == "hybrid"}
 
     days = []
     for wd in range(7):
@@ -504,6 +510,18 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
         session = next((k for d, k in PLAN if d == wd), None)
         item = {"date": ds, "weekday": WEEKDAYS[wd], "session": session, "sport": sport_days.get(wd),
                 "done_km": round(run_by_day.get(ds, 0), 2) or None}
+        if wd in gym_plan:
+            item["gym"] = gym_plan[wd]
+            item["gym_done"] = ds in strength_days
+            leg_day = "leg" in gym_plan[wd].lower()
+            hard_run = session in ("intervals", "tempo", "long")
+            next_long = next((k for d, k in PLAN if d == (wd + 1) % 7), None) == "long"
+            if leg_day and (hard_run or item["sport"]):
+                load = " and ".join(x for x in [SESSION_NAMES.get(session) if hard_run else None, item["sport"]] if x)
+                item["gym_note"] = (f"Legs plus {load} on the same day is a lot of leg load: keep 6 h+ between "
+                                    f"them, or move legs to a day without hard running.")
+            elif leg_day and next_long:
+                item["gym_note"] = "Legs the day before your long run: keep it light, or swap with another gym day."
         if session:
             km = run_target * weight.get(session, .3) / total_w
             if session == "long":

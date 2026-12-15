@@ -1,5 +1,5 @@
 {
-  "_help": "Edit this for your own dashboard. strava_url: your Strava profile (photo and name are read from it). personal_bests: times as h:mm:ss or mm:ss, backyard as a distance (e.g. \"93 km\"); null = detect from Mi Fitness runs where possible (not possible for Hyrox or backyard).",
+  "_help": "Edit this for your own dashboard. strava_url: your Strava profile (photo and name are read from it). personal_bests: times as h:mm:ss or mm:ss, backyard as a distance (e.g. \"93 km\"); null = detect from Mi Fitness runs where possible (not possible for Hyrox or backyard). gym_plan: weekday (mon..sun) -> gym session name, shown in the weekly plan.",
   "strava_url": "https://www.strava.com/athletes/64490353",
   "personal_bests": {
     "5k": null,
@@ -11,5 +11,10 @@
     "50k": "6:21:24",
     "100k": null,
     "backyard": "93 km"
+  },
+  "gym_plan": {
+    "mon": "Back & triceps",
+    "wed": "Legs",
+    "fri": "Chest & biceps"
   }
 }

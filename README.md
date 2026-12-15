@@ -84,7 +84,9 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
   estimated from your recent runs
 - **This week's plan:** easy run, intervals and long run (`PLAN`, default
   `mon:easy,wed:intervals,sat:long`) with distances sized from your last 4 weeks (at most
-  +10%), paces from your zones, your usual sports days, and done/missed status
+  +10%), paces from your zones, your usual sports days, gym sessions (`gym_plan` in
+  `athlete.json`, ticked off when a strength/hybrid workout is logged that day) and
+  done/missed status
 - **Tiles:** this week's km, weekly average, 28-day pace, runs, resting HR, sleep and steps
 - **Per-run averages** for the selected range: distance, time, calories, training load and
   speed, compared with the previous period of the same length

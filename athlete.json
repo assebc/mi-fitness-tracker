@@ -1,0 +1,14 @@
+{
+  "_help": "Edit this for your own dashboard. strava_url: your Strava profile (photo and name are read from it). personal_bests: times as h:mm:ss or mm:ss; null = detect from Mi Fitness runs where possible (not possible for Hyrox).",
+  "strava_url": "https://www.strava.com/athletes/64490353",
+  "personal_bests": {
+    "5k": null,
+    "10k": null,
+    "half_marathon": null,
+    "marathon": null,
+    "hyrox": null,
+    "hyrox_doubles": null,
+    "50k": null,
+    "100k": null
+  }
+}

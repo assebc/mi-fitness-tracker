@@ -1,7 +1,7 @@
 # mi-fitness-tracker
 Personal tracker for runs using mi fitness as data source
 
-**Live dashboard: https://assebc.github.io/mi-fitness-tracker/** (updated every 12 hours)
+**Live dashboard: https://assebc.github.io/mi-fitness-tracker/** (updated every 12 hours and on every push to `master`)
 
 A dashboard for running and general fitness, built from Mi Fitness data, with
 rule-based training suggestions. It runs locally, or on GitHub Actions on a schedule
@@ -15,7 +15,7 @@ Mi Fitness has no official API. The phone app syncs to Xiaomi's cloud, and
 reads it back from there. `refresh.py` fetches the data, computes the metrics and
 suggestions, and writes `dashboard.html`, a single self-contained HTML file.
 
-The scheduled workflow (`.github/workflows/refresh-dashboard.yml`) runs every 12 hours.
+The workflow (`.github/workflows/refresh-dashboard.yml`) runs every 12 hours and on every push to `master`.
 It logs in with a session stored as an encrypted Actions secret, refreshes the data,
 and deploys the dashboard to GitHub Pages. Fetched data is kept between runs in the
 Actions cache, not committed to the repo.
@@ -53,6 +53,8 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
      It's auto-detected if unset.
    - `ACTIVITY_CODES`: how Xiaomi sport codes map to activity types (see below).
    - `ESTIMATE_KMH`: typical km/h per activity for estimated distances, e.g. `padel:2.5,football:5,tennis:3`.
+   - `PLAN`: your weekly running sessions, e.g. `tue:easy,thu:intervals,sun:long` (sessions: easy, intervals, tempo, long).
+7. **Edit `athlete.json`** with your Strava profile link and personal bests (or remove them).
 
 > **Your dashboard is public.** GitHub Pages sites on free plans are public, so anyone
 > with the link can see your health data and running schedule. If you don't want
@@ -70,13 +72,23 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
 
 ## What's on the dashboard
 
+**Header**
+- Strava profile (photo, name, link) and best marks: 5 km, 10 km, half marathon, marathon,
+  Hyrox, Hyrox doubles, 50 km and 100 km. Set both in `athlete.json`; marks left `null` are
+  detected from Mi Fitness runs of about that distance (marked "auto"). Hyrox can't be detected.
+
 **Overview**
+- **Heart-rate zones:** five zones by the heart-rate-reserve (Karvonen) method, with max HR
+  from your workouts and resting HR from your baseline, and the pace for each zone
+  estimated from your recent runs
+- **This week's plan:** easy run, intervals and long run (`PLAN`, default
+  `mon:easy,wed:intervals,sat:long`) with distances sized from your last 4 weeks (at most
+  +10%), paces from your zones, your usual sports days, and done/missed status
 - **Tiles:** this week's km, weekly average, 28-day pace, runs, resting HR, sleep and steps
 - **Per-run averages** for the selected range: distance, time, calories, training load and
   speed, compared with the previous period of the same length
-- **Charts:** weekly distance, pace per run, training load (7-day vs 28-day), resting HR,
+- **Charts:** weekly distance (runs plus estimated km from sports), pace per run, training load (7-day vs 28-day), resting HR,
   sleep and daily steps, over 30 days to 2 years. Each chart has a data table under "Show data".
-- **Recent runs** table (road, treadmill and trail)
 
 **Activities**
 - Sessions, time and distance per activity type: run, trail run, swim, hybrid, padel,

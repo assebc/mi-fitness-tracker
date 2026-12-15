@@ -24,7 +24,7 @@
 body { margin: 0; background: var(--page); color: var(--ink);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 main { padding: 20px clamp(12px, 2vw, 28px) 40px; }
-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .sub { color: var(--ink2); font-size: 13px; }
 .range { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; background: var(--surface); }
@@ -97,6 +97,43 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .acts td.what .w { display: flex; align-items: center; gap: 10px; }
 .acts td.what b { font-weight: 600; }
 .acts td.what span { color: var(--ink2); font-size: 12px; display: block; }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.athlete { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; padding: 4px 12px 4px 4px;
+  border: 1px solid var(--ring); border-radius: 24px; background: var(--surface); }
+.athlete img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+.athlete b { font-weight: 620; display: block; line-height: 1.2; }
+.athlete span { color: var(--ink2); font-size: 12px; }
+.athlete:hover { border-color: #fc4c02; }
+.bests { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 16px; margin: 0; padding: 10px 14px; text-align: right;
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; }
+.bests div { display: flex; flex-direction: column; }
+.bests dt { color: var(--ink2); font-size: 11px; }
+.bests dd { margin: 0; font-weight: 620; font-variant-numeric: tabular-nums; }
+.bests dd.none { color: var(--ink2); font-weight: 400; }
+.bests dd small { color: var(--ink2); font-weight: 400; font-size: 10px; margin-left: 2px; }
+@media (max-width: 700px) { .side { align-items: stretch; } .bests { grid-template-columns: repeat(2, auto); } }
+.zones { margin-bottom: 16px; }
+.zones-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.zones-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+@media (max-width: 800px) { .zones-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.zone { border-radius: 8px; padding: 8px 10px; border: 1px solid var(--ring); border-top: 4px solid var(--zc); }
+.zone .zt { font-size: 12px; color: var(--ink2); }
+.zone .zt b { color: var(--ink); margin-right: 4px; }
+.zone .zb { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.zone .zp { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.plan { margin-bottom: 16px; }
+.plan-days { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1000px) { .plan-days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.plan-days li { border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; min-height: 92px; }
+.plan-days li.today { border-color: var(--s1); box-shadow: inset 0 0 0 1px var(--s1); }
+.plan-days li.rest { opacity: .7; }
+.plan-days .pd { font-size: 12px; color: var(--ink2); display: flex; justify-content: space-between; gap: 6px; }
+.plan-days .ps { font-weight: 650; margin-top: 2px; }
+.plan-days .pk { font-size: 20px; font-weight: 650; }
+.plan-days .px { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.plan-days .pn { font-size: 12px; margin-top: 4px; color: var(--ink); border-left: 3px solid var(--warn); padding-left: 6px; }
+.plan-days .st { font-size: 11px; font-weight: 650; }
+.plan-days .st.done { color: var(--good-text); } .plan-days .st.missed { color: var(--ink2); }
 .empty { color: var(--ink2); padding: 40px 0; text-align: center; }
 footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
 </style>
@@ -112,23 +149,37 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
         <a href="#activities" data-view="activities">Activities</a>
       </nav>
     </div>
-    <div class="range" role="group" aria-label="Time range">
-      <button data-days="30">30 days</button>
-      <button data-days="90" aria-pressed="true">90 days</button>
-      <button data-days="180">180 days</button>
-      <button data-days="365">1 year</button>
-      <button data-days="730">2 years</button>
+    <div class="side">
+      <div class="range" role="group" aria-label="Time range">
+        <button data-days="30">30 days</button>
+        <button data-days="90" aria-pressed="true">90 days</button>
+        <button data-days="180">180 days</button>
+        <button data-days="365">1 year</button>
+        <button data-days="730">2 years</button>
+      </div>
+      <a class="athlete" id="athlete" hidden target="_blank" rel="noopener"></a>
+      <dl class="bests" id="bests" hidden></dl>
     </div>
   </header>
 
   <div class="card demo" id="demo" hidden><b>Demo data.</b> These numbers are synthetic. Log in with <code>.venv/bin/mifit login</code>, then run <code>refresh.py</code> to load your own.</div>
   <div class="view" id="view-overview">
+  <section class="card zones" id="zones-card">
+    <div class="zones-head"><h2>Your heart-rate zones</h2><div class="sub" id="zones-sub"></div></div>
+    <div class="zones-row" id="zones"></div>
+  </section>
   <section class="tiles" id="tiles"></section>
 
   <section class="card avg">
     <h2>Per-run averages</h2>
     <div class="sub" id="avg-sub"></div>
     <div class="avg-row" id="avg-row"></div>
+  </section>
+
+  <section class="card plan">
+    <h2>This week's plan</h2>
+    <div class="sub" id="plan-sub"></div>
+    <ol class="plan-days" id="plan"></ol>
   </section>
 
   <section class="card suggest">
@@ -138,7 +189,7 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
   </section>
 
   <section class="grid">
-    <div class="card chart" id="c-weekly"><h2>Weekly running distance</h2><div class="sub">km per week (Mon-Sun)</div></div>
+    <div class="card chart" id="c-weekly"><h2>Weekly distance</h2><div class="sub">km per week (Mon-Sun): runs plus estimated km from sports</div></div>
     <div class="card chart" id="c-pace"><h2>Run pace</h2><div class="sub">min/km per run, axis flipped so higher means faster. Line: rolling average of 5 runs.</div></div>
     <div class="card chart" id="c-load"><h2>Training load</h2><div class="sub">Heart-rate-weighted load (TRIMP): 7-day vs 28-day average</div></div>
     <div class="card chart" id="c-rhr"><h2>Resting heart rate</h2><div class="sub">bpm per day. A falling trend usually means better fitness.</div></div>
@@ -146,10 +197,6 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     <div class="card chart" id="c-steps"><h2>Daily steps</h2><div class="sub">steps per day vs your goal</div></div>
   </section>
 
-  <section class="card runs">
-    <h2>Recent runs</h2>
-    <div id="runs"></div>
-  </section>
   </div>
 
   <div class="view" id="view-activities" hidden>
@@ -402,6 +449,50 @@ function renderActivities() {
     : '<p class="empty">No activities for the selected filters</p>';
 }
 
+// Zones form an ordered scale: one hue, light -> dark (ordinal blue ramp)
+const ZONE_COLORS = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"];
+
+function renderZones() {
+  const Z = DATA.zones;
+  if (!Z) { $("#zones-card").hidden = true; return; }
+  $("#zones-sub").textContent = `Heart-rate reserve method · max ${Z.hr_max} bpm, resting ${Math.round(Z.hr_rest)} bpm` +
+    (Z.has_pace ? ` · paces estimated from your last ${Z.runs_used} runs` : " · not enough runs with heart rate to estimate paces");
+  $("#zones").innerHTML = Z.zones.map((z, i) => `<div class="zone" style="--zc:${ZONE_COLORS[i]}">
+    <div class="zt"><b>${z.zone}</b>${z.name}</div>
+    <div class="zb">${z.bpm[0]}–${z.bpm[1]} <span class="unit">bpm</span></div>
+    <div class="zp">${z.pace[0] && z.pace[1] ? `${z.pace[1]}–${z.pace[0]} /km${z.extrapolated ? ' <span title="Outside the heart-rate range of your recent runs, so less certain">≈</span>' : ""}` : "–"}</div></div>`).join("");
+}
+
+const SESSION = { easy: "Easy run", intervals: "Intervals", tempo: "Tempo run", long: "Long run" };
+function renderPlan() {
+  const P = DATA.plan;
+  if (!P) return;
+  $("#plan-sub").textContent = `Week of ${fmtDate(P.week)} · target ≈${P.target_total} km total: ${P.run_target} km running + ≈${P.sport_est} km from your usual sports. Sized from your last 4 weeks (${P.base_total} km/week), at most +10%.`;
+  const names = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+  const status = { done: "✓ Done", missed: "Missed", today: "Today", planned: "" };
+  $("#plan").innerHTML = P.days.map(d => {
+    const head = `<div class="pd"><span>${names[d.weekday]} ${fmtDate(d.date)}</span>${d.status && status[d.status] ? `<span class="st ${d.status}">${status[d.status]}</span>` : ""}</div>`;
+    const sport = d.sport ? `<div class="px">${T(d.sport).icon} Usual ${T(d.sport).label.toLowerCase()}</div>` : "";
+    if (!d.session) return `<li class="rest${d.date === ymd(new Date()) ? " today" : ""}">${head}<div class="ps">${d.sport ? T(d.sport).label : "Rest"}</div>${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}${sport && !d.sport ? sport : ""}</li>`;
+    return `<li class="${d.status === "today" ? "today" : ""}">${head}<div class="ps">${SESSION[d.session] || d.session}</div>
+      <div class="pk">${d.km} <span class="unit">km</span></div><div class="px">${d.detail}</div>${sport}
+      ${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}${d.note ? `<div class="pn">${d.note}</div>` : ""}</li>`;
+  }).join("");
+}
+
+function renderHeader() {
+  const A = DATA.athlete || {};
+  if (A.url) {
+    const a = $("#athlete"); a.href = A.url; a.hidden = false;
+    a.innerHTML = `${A.image ? `<img src="${A.image}" alt="" referrerpolicy="no-referrer">` : ""}<div><b>${A.name || "Strava profile"}</b><span>View on Strava</span></div>`;
+  }
+  const B = DATA.bests || [];
+  if (B.length) {
+    const b = $("#bests"); b.hidden = false;
+    b.innerHTML = B.map(x => `<div><dt>${x.label}</dt><dd class="${x.time ? "" : "none"}" title="${x.source === "auto" ? "Detected from a Mi Fitness run" + (x.date ? " on " + x.date : "") : x.time ? "Entered in athlete.json" : "Add it in athlete.json"}">${x.time || "–"}${x.source === "auto" ? "<small>auto</small>" : ""}</dd></div>`).join("");
+  }
+}
+
 function renderOverview() {
   const cut = cutoffDate(), cutoff = new Date(cut + "T00:00");
   const S = DATA.series.filter(d => d.date >= cut);
@@ -414,8 +505,8 @@ function renderOverview() {
   const all = DATA.series, last7 = all.slice(-7), prev7 = all.slice(-14, -7);
   const runs28 = DATA.runs.filter(r => (new Date(today) - new Date(r.date)) / 864e5 < 28);
   const runs56 = DATA.runs.filter(r => { const a = (new Date(today) - new Date(r.date)) / 864e5; return a >= 28 && a < 56; });
-  const thisWeek = DATA.weeks[DATA.weeks.length - 1] || { km: 0, runs: 0 };
-  const avg4 = mean(DATA.weeks.slice(-5, -1).map(w => w.km));
+  const thisWeek = DATA.weeks[DATA.weeks.length - 1] || { km: 0, runs: 0, sport_km: 0, total_km: 0 };
+  const avg4 = mean(DATA.weeks.slice(-5, -1).map(w => w.total_km ?? w.km));
   const pace = r => { const km = r.reduce((a, x) => a + x.km, 0); return km ? r.reduce((a, x) => a + x.pace * x.km, 0) / km : null; };
   const p28 = pace(runs28), p56 = pace(runs56);
   const rhr7 = mean(last7.map(d => d.rhr)), rhrP = mean(prev7.map(d => d.rhr));
@@ -427,8 +518,8 @@ function renderOverview() {
     return `<div class="delta ${better ? "up" : ""}">${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))} vs prev.</div>`;
   };
   const tiles = [
-    ["This week", thisWeek.km.toFixed(1), "km", `<div class="delta">${thisWeek.runs} run${thisWeek.runs === 1 ? "" : "s"}</div>`],
-    ["Weekly avg (last 4 wks)", avg4 == null ? "–" : avg4.toFixed(1), "km/wk", `<div class="delta">${DATA.weeks.slice(-5, -1).map(w => Math.round(w.km)).join(" · ")} km</div>`],
+    ["This week", (thisWeek.total_km ?? thisWeek.km).toFixed(1), "km", `<div class="delta">${thisWeek.runs} run${thisWeek.runs === 1 ? "" : "s"}${thisWeek.sport_km ? ` + ≈${thisWeek.sport_km.toFixed(1)} km sports` : ""}</div>`],
+    ["Weekly avg (last 4 wks)", avg4 == null ? "–" : avg4.toFixed(1), "km/wk", `<div class="delta">${DATA.weeks.slice(-5, -1).map(w => Math.round(w.total_km ?? w.km)).join(" · ")} km, incl. sports</div>`],
     ["Avg pace (28 d)", fmtPace(p28), "/km", delta(p28, p56, s => fmtPace(s), true)],
     ["Runs (28 d)", runs28.length, "", `<div class="delta">${runs28.reduce((a, r) => a + r.km, 0).toFixed(0)} km total</div>`],
     ["Resting HR (7 d)", rhr7 == null ? "–" : rhr7.toFixed(0), "bpm", delta(rhr7, rhrP, v => v.toFixed(1), true)],
@@ -463,9 +554,11 @@ function renderOverview() {
 
   // Charts
   chart($("#c-weekly"), {
-    x: Wk.map(w => w.week), series: [{ values: Wk.map(w => w.km), color: "--s1", kind: "bar" }],
-    tip: i => `<b>Week of ${fmtDate(Wk[i].week)}</b><br>${Wk[i].km.toFixed(1)} km · ${Wk[i].runs} runs · longest ${Wk[i].longest.toFixed(1)} km`,
-    table: { cols: ["Week", "km", "Runs", "Longest"], rows: Wk.map(w => [w.week, w.km.toFixed(1), w.runs, w.longest.toFixed(1)]) },
+    x: Wk.map(w => w.week),
+    series: [{ name: "Runs", values: Wk.map(w => w.km), color: "--s1", kind: "stack" },
+             { name: "Sports (est.)", values: Wk.map(w => w.sport_km || 0), color: "--s2", kind: "stack" }],
+    tip: i => `<b>Week of ${fmtDate(Wk[i].week)}</b><br>${(Wk[i].total_km ?? Wk[i].km).toFixed(1)} km total<br>Runs: ${Wk[i].km.toFixed(1)} km (${Wk[i].runs}) · longest ${Wk[i].longest.toFixed(1)} km${Wk[i].sport_km ? `<br>Sports: ≈${Wk[i].sport_km.toFixed(1)} km` : ""}`,
+    table: { cols: ["Week", "Total km", "Run km", "Sports km (est.)", "Runs", "Longest"], rows: Wk.map(w => [w.week, (w.total_km ?? w.km).toFixed(1), w.km.toFixed(1), (w.sport_km || 0).toFixed(1), w.runs, w.longest.toFixed(1)]) },
   });
   const pv = R.map(r => r.pace);
   chart($("#c-pace"), {
@@ -500,11 +593,7 @@ function renderOverview() {
     table: { cols: ["Date", "Steps", "Active min"], rows: S.map(d => [d.date, d.steps, d.active_min]) },
   });
 
-  // Runs table
-  const rr = R.slice(-15).reverse();
-  $("#runs").innerHTML = rr.length ? `<table class="acts"><thead><tr><th>Run</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>Load</th></tr></thead><tbody>${
-    rr.map(r => `<tr><td class="what"><div class="w">${icon(r.type || "run", true)}<div><b>${T(r.type || "run").label}</b><span>${fmtDate(r.date)}</span></div></div></td><td>${r.km.toFixed(2)} km</td><td>${Math.floor(r.min / 60) ? Math.floor(r.min / 60) + "h " : ""}${Math.round(r.min % 60)}m</td><td>${fmtPace(r.pace)}/km</td><td>${r.hr ?? "–"}</td><td>${r.load}</td></tr>`).join("")}</tbody></table>`
-    : '<p class="empty">No runs in this range</p>';
+  renderZones(); renderPlan();
 }
 
 document.querySelectorAll(".range button").forEach(b => b.addEventListener("click", () => {
@@ -515,6 +604,7 @@ addEventListener("hashchange", render);
 if (!DATA) $("main").innerHTML = '<p class="empty">No data. Run refresh.py.</p>';
 if (DATA) $("#gen").textContent = `Updated ${DATA.generated}`;
 if (DATA && DATA.demo) $("#demo").hidden = false;
+if (DATA) renderHeader();
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 if (DATA) render();

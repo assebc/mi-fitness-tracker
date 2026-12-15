@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 OUT = ROOT / "dashboard.html"
 TEMPLATE = ROOT / "template.html"
+ATHLETE = ROOT / "athlete.json"   # Strava link and personal bests (edit for your own dashboard)
 DEMO_MARKER = DATA / ".demo"  # present while ./data holds synthetic demo data
 
 # Activity types, mapped from Xiaomi's numeric sport codes (`source_sport_code` in
@@ -59,6 +60,17 @@ ACTIVITY_CODES = _parse_activity_codes(os.environ.get("ACTIVITY_CODES", "").stri
 DEFAULT_ESTIMATE_KMH = "padel:2.5,football:5"
 ESTIMATE_KMH = {k.strip().lower(): float(v) for k, v in
                 (p.split(":", 1) for p in (os.environ.get("ESTIMATE_KMH", "").strip() or DEFAULT_ESTIMATE_KMH).split(",") if ":" in p)}
+
+
+# Weekly running plan: weekday -> session (easy, intervals, tempo, long). Override with
+# PLAN, e.g. "tue:easy,thu:intervals,sun:long".
+DEFAULT_PLAN = "mon:easy,wed:intervals,sat:long"
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+PLAN = [(WEEKDAYS.index(d.strip().lower()[:3]), kind.strip().lower())
+        for d, kind in (p.split(":", 1) for p in (os.environ.get("PLAN", "").strip() or DEFAULT_PLAN).split(",") if ":" in p)
+        if d.strip().lower()[:3] in WEEKDAYS]
+# Sports whose estimated distance counts towards the weekly total (running done during play)
+SPORT_TYPES_IN_TOTAL = {"padel", "football"} | (set(ESTIMATE_KMH) - {"walk", "swim"})
 
 
 def activity_type(w: dict) -> str:
@@ -296,24 +308,221 @@ def analyse() -> dict:
                        "deep_min": g("sleep", "deep_min"), "stress": g("stress_daily", "avg_stress_level"),
                        "load": round(L, 1), "acute": round(acute, 1), "chronic": round(chronic, 1)})
 
-    # Weekly running summary (Mon-start weeks)
+    # Weekly summary (Mon-start weeks): run km, plus estimated km from sports (padel, football...)
+    def empty_week(ws):
+        return {"week": ws, "km": 0.0, "runs": 0, "longest": 0.0, "sport_km": 0.0, "total_km": 0.0}
     weeks: dict[str, dict] = {}
+    week_of = lambda ds: (date.fromisoformat(ds) - timedelta(days=date.fromisoformat(ds).weekday())).isoformat()
     for r in runs:
-        d = date.fromisoformat(r["date"])
-        wk_start = (d - timedelta(days=d.weekday())).isoformat()
-        b = weeks.setdefault(wk_start, {"week": wk_start, "km": 0.0, "runs": 0, "longest": 0.0})
+        b = weeks.setdefault(week_of(r["date"]), empty_week(week_of(r["date"])))
         b["km"] = round(b["km"] + r["km"], 2); b["runs"] += 1; b["longest"] = max(b["longest"], r["km"])
+    for a in activities:
+        if a["type"] in SPORT_TYPES_IN_TOTAL and a.get("km_est"):
+            b = weeks.setdefault(week_of(a["date"]), empty_week(week_of(a["date"])))
+            b["sport_km"] = round(b["sport_km"] + a["km_est"], 2)
+    for b in weeks.values():
+        b["total_km"] = round(b["km"] + b["sport_km"], 2)
     week_list = []
     d0 = first - timedelta(days=first.weekday())
     while d0 <= today:
-        week_list.append(weeks.get(d0.isoformat(), {"week": d0.isoformat(), "km": 0, "runs": 0, "longest": 0}))
+        week_list.append(weeks.get(d0.isoformat(), empty_week(d0.isoformat())))
         d0 += timedelta(days=7)
+
+    zone_info = zones(wk, runs, rhr_base)
+    suggestions = suggest(series, runs, week_list, profile, rhr_base, activities)
+    fatigued = any(x.get("fatigue") for x in suggestions)
+    plan = weekly_plan(week_list, runs, activities, zone_info, fatigued)
 
     return {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "profile": profile,
             "demo": DEMO_MARKER.exists(),
             "rhr_baseline": rhr_base, "series": series, "runs": runs, "weeks": week_list,
-            "activities": activities,
-            "suggestions": suggest(series, runs, week_list, profile, rhr_base, activities)}
+            "activities": activities, "zones": zone_info, "plan": plan,
+            "athlete": athlete_info(), "bests": personal_bests(runs),
+            "suggestions": suggestions}
+
+
+def _athlete_config() -> dict:
+    try:
+        return json.loads(ATHLETE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def athlete_info() -> dict:
+    """Strava profile link, plus photo and name read from the profile's public preview tags."""
+    url = (_athlete_config().get("strava_url") or "").strip()
+    if not url:
+        return {}
+    info = {"url": url}
+    try:
+        import re
+        import urllib.request
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        html = urllib.request.urlopen(req, timeout=10).read(400_000).decode("utf-8", "replace")
+        img = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
+        title = re.search(r'<meta[^>]+property="og:title"[^>]+content="([^"]+)"', html)
+        if img and img.group(1).startswith("https://"):
+            info["image"] = img.group(1)
+        if title:
+            info["name"] = title.group(1).split("|")[0].strip()
+    except Exception as exc:  # offline or Strava changed: keep just the link
+        print(f"  strava: couldn't read profile ({type(exc).__name__})")
+    return info
+
+
+BEST_DISTANCES = [("5k", "5 km", 5.0), ("10k", "10 km", 10.0), ("half_marathon", "Half marathon", 21.0975),
+                  ("marathon", "Marathon", 42.195), ("hyrox", "Hyrox", None), ("hyrox_doubles", "Hyrox doubles", None),
+                  ("50k", "50 km", 50.0), ("100k", "100 km", 100.0)]
+
+
+def _fmt_time(sec: float) -> str:
+    sec = round(sec)
+    h, m, s_ = sec // 3600, sec % 3600 // 60, sec % 60
+    return f"{h}:{m:02d}:{s_:02d}" if h else f"{m}:{s_:02d}"
+
+
+def personal_bests(runs) -> list[dict]:
+    """Entered times from athlete.json win; otherwise the fastest run of about that distance.
+
+    Mi Fitness stores whole workouts only (no best splits), so a mark is detected when a run
+    is within -2%/+6% of the distance; its time is scaled to the exact distance.
+    """
+    entered = _athlete_config().get("personal_bests") or {}
+    out = []
+    for key, label, km in BEST_DISTANCES:
+        manual = entered.get(key)
+        if manual:
+            out.append({"key": key, "label": label, "time": str(manual), "source": "manual"})
+            continue
+        best = None
+        if km:
+            for r in runs:
+                if km * 0.98 <= r["km"] <= km * 1.06:
+                    t = r["min"] * 60 * km / r["km"]
+                    if best is None or t < best[0]:
+                        best = (t, r["date"])
+        out.append({"key": key, "label": label, "time": _fmt_time(best[0]) if best else None,
+                    "date": best[1] if best else None, "source": "auto" if best else None})
+    return out
+
+
+def _fmt_pace(sec_per_km: float | None) -> str | None:
+    if not sec_per_km:
+        return None
+    sec_per_km = round(sec_per_km)
+    return f"{sec_per_km // 60}:{sec_per_km % 60:02d}"
+
+
+def zones(workouts, runs, rhr_base) -> dict:
+    """Five heart-rate zones (heart-rate reserve / Karvonen) with estimated running paces.
+
+    Max HR is the 98th percentile of workout max HR over the last year (robust to
+    sensor spikes). Paces come from a linear fit of speed vs average HR over recent
+    road/treadmill runs of 3 km+; zone pace = predicted pace at the zone's HR bounds.
+    """
+    year_ago = (date.today() - timedelta(days=365)).isoformat()
+    peaks = sorted(w["max_hr_bpm"] for w in workouts if w.get("max_hr_bpm")
+                   and _local_day(w).isoformat() >= year_ago)
+    hr_max = peaks[min(len(peaks) - 1, int(len(peaks) * 0.98))] if len(peaks) >= 10 else 190
+    rest = rhr_base or 60
+    bands = [("Z1", "Recovery", .50, .60), ("Z2", "Easy / aerobic", .60, .70), ("Z3", "Tempo", .70, .80),
+             ("Z4", "Threshold", .80, .90), ("Z5", "VO2 max", .90, 1.0)]
+
+    cutoff = (date.today() - timedelta(days=180)).isoformat()
+    sample = [r for r in runs if r["type"] == "run" and r["km"] >= 3 and r["hr"] and r["date"] >= cutoff]
+    fit = None
+    if len(sample) >= 8:
+        hr = [r["hr"] for r in sample]; sp = [3600 / r["pace"] for r in sample]  # km/h
+        mh, ms = statistics.mean(hr), statistics.mean(sp)
+        var = sum((h - mh) ** 2 for h in hr)
+        if var:
+            slope = sum((h - mh) * (v - ms) for h, v in zip(hr, sp)) / var
+            if slope > 0:
+                fit = (ms - slope * mh, slope, min(hr), max(hr))
+    pace_at = lambda bpm: (3600 / (fit[0] + fit[1] * bpm)) if fit and fit[0] + fit[1] * bpm > 3 else None
+
+    out = []
+    for z, name, lo, hi in bands:
+        b_lo, b_hi = round(rest + lo * (hr_max - rest)), round(rest + hi * (hr_max - rest))
+        out.append({"zone": z, "name": name, "bpm": [b_lo, b_hi],
+                    "pace": [_fmt_pace(pace_at(b_lo)), _fmt_pace(pace_at(b_hi))],  # slow, fast
+                    "extrapolated": bool(fit) and (b_hi > fit[3] + 3 or b_lo < fit[2] - 3)})
+    return {"hr_max": hr_max, "hr_rest": rest, "runs_used": len(sample), "zones": out, "has_pace": bool(fit)}
+
+
+def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
+    """This week's sessions with target distances, sized from recent total weekly volume."""
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    prev4 = weeks[-5:-1] if len(weeks) >= 5 else weeks[:-1]
+    base_total = _mean([w["total_km"] for w in prev4]) or 15.0
+    sport_avg = _mean([w["sport_km"] for w in prev4]) or 0.0
+    target_total = base_total * (0.9 if fatigued else 1.1)        # 10% rule; back off when fatigued
+    run_target = max(target_total - sport_avg, 10.0)
+
+    kinds = [k for _, k in PLAN]
+    weight = {"long": .45, "intervals": .25, "tempo": .25, "easy": .30}
+    total_w = sum(weight.get(k, .3) for k in kinds) or 1
+    recent_long = max([r["km"] for r in runs if (today - date.fromisoformat(r["date"])).days <= 42 and r["km"] < 42] or [8])
+    zs = {z["zone"]: z for z in zone_info["zones"]}
+
+    def pace_range(z):
+        p = zs[z]["pace"]
+        return f"{p[1]}-{p[0]}/km" if p[0] and p[1] else None
+
+    def describe(kind, km):
+        z2, z3, z4 = pace_range("Z2"), pace_range("Z3"), pace_range("Z4")
+        b = lambda z: f"{zs[z]['bpm'][0]}-{zs[z]['bpm'][1]} bpm"
+        if kind == "easy":
+            return f"Easy, conversational. Z2: {b('Z2')}" + (f", {z2}" if z2 else "")
+        if kind == "long":
+            return f"Steady Z2 ({b('Z2')}" + (f", {z2}" if z2 else "") + "). Fuel if over 90 min."
+        if kind == "tempo":
+            return f"2 km easy, {max(2, round(km - 4))} km at Z3 ({b('Z3')}" + (f", {z3}" if z3 else "") + "), 2 km easy."
+        if kind == "intervals":
+            reps = max(3, min(8, round((km - 3) / 1.2)))
+            return (f"1.5 km warm-up, {reps} x 800 m at Z4 ({b('Z4')}" + (f", {z4}" if z4 else "") +
+                    ") with 400 m jog recoveries, 1 km cool-down.")
+        return ""
+
+    # regular sports days (>= 3 sessions on that weekday in the last 8 weeks)
+    recent = [a for a in activities if (today - date.fromisoformat(a["date"])).days <= 56 and a["type"] in SPORT_TYPES_IN_TOTAL]
+    sport_days: dict[int, str] = {}
+    for wd in range(7):
+        kinds_on = [a["type"] for a in recent if date.fromisoformat(a["date"]).weekday() == wd]
+        if len(kinds_on) >= 3:
+            sport_days[wd] = max(set(kinds_on), key=kinds_on.count)
+
+    run_by_day = {}
+    for r in runs:
+        run_by_day[r["date"]] = run_by_day.get(r["date"], 0) + r["km"]
+
+    days = []
+    for wd in range(7):
+        ds = (monday + timedelta(days=wd)).isoformat()
+        session = next((k for d, k in PLAN if d == wd), None)
+        item = {"date": ds, "weekday": WEEKDAYS[wd], "session": session, "sport": sport_days.get(wd),
+                "done_km": round(run_by_day.get(ds, 0), 2) or None}
+        if session:
+            km = run_target * weight.get(session, .3) / total_w
+            if session == "long":
+                km = min(km, recent_long * 1.1)
+            km = max(km, 5.0 if session in ("intervals", "tempo") else 4.0)
+            if fatigued and session in ("intervals", "tempo"):
+                item["note"] = "Recovery markers are off: run it easy instead."
+                session = item["session"] = "easy"
+            item["km"] = round(km, 1)
+            item["detail"] = describe(session, km)
+            if item["sport"] and session in ("intervals", "tempo", "long"):
+                item["note"] = (f"You usually play {item['sport']} this day: do the run in the morning "
+                                f"or swap it with an easy day.")
+            if ds < today.isoformat():
+                item["status"] = "done" if (item["done_km"] or 0) >= 0.6 * km else "missed"
+            else:
+                item["status"] = "today" if ds == today.isoformat() else "planned"
+        days.append(item)
+    return {"week": monday.isoformat(), "target_total": round(target_total, 1), "run_target": round(run_target, 1),
+            "sport_est": round(sport_avg, 1), "base_total": round(base_total, 1), "days": days}
 
 
 def suggest(series, runs, weeks, profile, rhr_base, activities=()) -> list[dict]:
@@ -330,11 +539,11 @@ def suggest(series, runs, weeks, profile, rhr_base, activities=()) -> list[dict]
     fatigued = False
     if rhr3 and rhr3 >= rhr_base + 5:
         fatigued = True
-        out.append({"level": "warn", "title": "Resting HR is elevated",
+        out.append({"level": "warn", "fatigue": True, "title": "Resting HR is elevated",
                     "detail": f"Last 3 days avg {rhr3:.0f} bpm vs baseline {rhr_base:.0f}. Possible fatigue, illness or stress: keep today easy (rest or a 20-30 min Zone 1-2 jog)."})
     if sleep3 and sleep3 < 390:
         fatigued = True
-        out.append({"level": "warn", "title": "Short on sleep",
+        out.append({"level": "warn", "fatigue": True, "title": "Short on sleep",
                     "detail": f"Averaging {sleep3/60:.1f} h over the last 3 nights{f' (30-day avg {sleep_base/60:.1f} h)' if sleep_base else ''}. Skip intensity until you've had a 7 h+ night."})
 
     # Load balance: acute vs chronic
@@ -357,11 +566,11 @@ def suggest(series, runs, weeks, profile, rhr_base, activities=()) -> list[dict]
     # Weekly volume progression (10% rule)
     if len(weeks) >= 5:
         this_wk, prev4 = weeks[-1], weeks[-5:-1]
-        base = _mean([w["km"] for w in prev4]) or 0
+        base = _mean([w["total_km"] for w in prev4]) or 0
         if base > 0:
             cap = base * 1.1
             out.append({"level": "info", "title": f"Weekly target: ~{cap:.0f} km max",
-                        "detail": f"Last 4 weeks averaged {base:.1f} km. This week so far: {this_wk['km']:.1f} km. Keep the weekly increase within about 10%."})
+                        "detail": f"Last 4 weeks averaged {base:.1f} km including sports. This week so far: {this_wk['total_km']:.1f} km. Keep the weekly increase within about 10%."})
             longest = max(w["longest"] for w in prev4)
             if longest and longest > 0.45 * base:
                 out.append({"level": "info", "title": "Long run is a big share of volume",

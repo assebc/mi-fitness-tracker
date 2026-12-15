@@ -111,6 +111,18 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
   padding: 6px 16px; cursor: pointer; }
 .more button:hover { border-color: var(--s1); }
 /* Calendar page */
+.cal-split:not([hidden]) { display: grid; grid-template-columns: minmax(0, 9fr) minmax(240px, 1fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1100px) { .cal-split:not([hidden]) { grid-template-columns: 1fr; } }
+.race-list { display: grid; gap: 8px; margin-top: 10px; }
+.race { border: 1px solid var(--ring); border-left: 4px solid var(--pc); border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.45; }
+.race.A { --pc: #ec4647; } .race.B { --pc: #f47230; } .race.C { --pc: #8a8a8a; }
+.race.past { opacity: .55; }
+.race .rd { color: var(--ink2); font-size: 12px; display: flex; justify-content: space-between; gap: 6px; }
+.race .rn { font-weight: 650; font-size: 14px; margin: 2px 0; }
+.race .rn a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--ring); }
+.race .rm { color: var(--ink2); }
+.race .rc { margin-top: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.race .pri { display: inline-block; border-radius: 5px; color: #fff; font-weight: 700; font-size: 11px; padding: 0 6px; background: var(--pc); }
 .cal-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; flex-wrap: wrap; }
 .cal-nav { display: flex; align-items: center; gap: 10px; font-size: 18px; }
 .cal-nav button { font: inherit; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--ring); background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -120,7 +132,7 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; margin-top: 10px; }
 @media (min-width: 900px) { .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 1800px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 2000px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cal-year { grid-template-columns: 1fr; } }
 .cal-m h3 { font-size: 14px; margin: 0 0 6px; font-weight: 620; display: flex; justify-content: space-between; }
 .cal-m h3 span { color: var(--ink2); font-weight: 400; font-size: 12px; }
@@ -327,7 +339,7 @@ header { align-items: stretch; }
     </section>
   </div>
 
-  <div class="view" id="view-calendar" hidden>
+  <div class="view cal-split" id="view-calendar" hidden>
     <section class="card">
       <div class="cal-head">
         <div><h2>Calendar</h2><div class="sub">Training days and planned races. Click a day you trained to see the activity.</div></div>
@@ -744,16 +756,16 @@ function renderCalendar() {
   $("#races-sub").textContent = races.length
     ? `${upcoming.length} upcoming${upcoming.length ? ` · next: ${upcoming[0].name} in ${days(upcoming[0])} days` : ""}`
     : "No races planned yet";
-  $("#races").innerHTML = races.length ? `<table class="races"><thead><tr><th>Date</th><th></th><th>Race</th><th>Distance</th><th>Goal</th><th>Countdown</th><th>Priority</th></tr></thead><tbody>${
-    races.map(r => { const dd = days(r), wk = Math.floor(dd / 7);
-      return `<tr class="${dd < 0 ? "past" : ""}"><td>${new Date(r.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</td>
-      <td>${RACE_ICON[r.type] || "🏅"}</td>
-      <td><b>${r.url ? `<a href="${encodeURI(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}</b>${r.location ? `<small>${esc(r.location)}</small>` : ""}</td>
-      <td>${r.distance ? esc(String(r.distance)) : "–"}<small>${r.type}</small></td><td>${r.goal ? esc(String(r.goal)) : "–"}</td>
-      <td>${dd < 0 ? "done" : dd === 0 ? "<b>today</b>" : `${dd} days<small>${wk} weeks</small>`}</td>
-      <td><span class="pri ${r.priority}">${r.priority}</span></td></tr>`; }).join("")}</tbody></table>`
-    : `<p class="races-empty">Add your races to <code>athlete.json</code> under <code>"races"</code>, for example:<br>
-       <code>{"date": "2027-04-25", "name": "Porto Half Marathon", "distance": "21.1 km", "type": "road", "location": "Porto", "goal": "1:45:00", "priority": "A"}</code></p>`;
+  $("#races").innerHTML = races.length ? `<div class="race-list">${races.map(r => { const dd = days(r), wk = Math.floor(dd / 7);
+      const name = r.url ? `<a href="${encodeURI(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name);
+      const meta = [r.distance && esc(String(r.distance)), r.type, r.location && esc(r.location)].filter(Boolean).join(" · ");
+      return `<div class="race ${r.priority}${dd < 0 ? " past" : ""}">
+        <div class="rd"><span>${RACE_ICON[r.type] || "🏅"} ${new Date(r.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span><span class="pri">${r.priority}</span></div>
+        <div class="rn">${name}</div><div class="rm">${meta}</div>
+        ${r.goal ? `<div class="rm">Goal: <b>${esc(String(r.goal))}</b></div>` : ""}
+        <div class="rc">${dd < 0 ? "Done" : dd === 0 ? "Today!" : `${dd} days · ${wk} weeks`}</div></div>`; }).join("")}</div>`
+    : `<p class="races-empty">Add races to <code>athlete.json</code> under <code>"races"</code>, e.g.<br>
+       <code>{"date": "2027-04-25", "name": "Porto Half", "distance": "21.1 km", "type": "road", "goal": "1:45:00", "priority": "A"}</code></p>`;
 }
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 

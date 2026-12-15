@@ -1,0 +1,97 @@
+name: Refresh dashboard
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"   # every 12 hours (00:00 and 12:00 UTC)
+  workflow_dispatch:          # manual run from the Actions tab
+    inputs:
+      days:
+        description: "Days to re-fetch (blank = 14, or the full 2 years if there's no cached data)"
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh-dashboard
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      # Optional repository variables (Settings > Secrets and variables > Actions > Variables):
+      #   TZ            your timezone, e.g. Europe/Lisbon (day boundaries for daily stats)
+      #   MIFIT_REGION  force a Mi Fitness region (de, sg, us, ru, i2, cn); auto-detected if unset
+      TZ: ${{ vars.TZ || 'UTC' }}
+      MIFIT_REGION: ${{ vars.MIFIT_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+
+      # Fetched data is kept between runs in the Actions cache, so each run only
+      # re-fetches recent days. On a cache miss refresh.py pulls the full history.
+      - name: Restore data cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: mifit-data-${{ github.run_id }}
+          restore-keys: mifit-data-
+
+      - name: Write Mi Fitness session
+        env:
+          MIFIT_SESSION: ${{ secrets.MIFIT_SESSION }}
+        run: |
+          if [ -z "$MIFIT_SESSION" ]; then echo "::error::Secret MIFIT_SESSION is not set"; exit 1; fi
+          umask 077
+          mkdir -p ~/.mifit
+          printf '%s' "$MIFIT_SESSION" > ~/.mifit/session.json
+
+      - name: Refresh data and build dashboard
+        env:
+          DAYS: ${{ inputs.days }}
+        run: |
+          if [ -n "$DAYS" ]; then
+            .venv/bin/python refresh.py --days "$DAYS"
+          else
+            .venv/bin/python refresh.py
+          fi
+          # Fail rather than publish an empty or stale page
+          test -s dashboard.html
+
+      - name: Remove session
+        if: always()
+        run: rm -rf ~/.mifit
+
+      - name: Save data cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: mifit-data-${{ github.run_id }}
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp dashboard.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

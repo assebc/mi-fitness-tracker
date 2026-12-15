@@ -137,7 +137,7 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-split.fit .cal-year { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 10px 22px; }
 .cal-split.fit .cal-m { display: flex; flex-direction: column; min-height: 0; }
 .cal-split.fit .cal-g { flex: 1; min-height: 0; grid-template-rows: auto repeat(6, minmax(0, 1fr)); }
-.cal-split.fit .cal-d { height: auto; min-height: 0; }
+.cal-split.fit .cal-d { height: 100%; min-height: 0; align-self: stretch; }
 .cal-split.fit #races { flex: 1; min-height: 0; overflow-y: auto; }
 @media (min-width: 900px) { .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -148,19 +148,20 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
 .cal-g .dow { font-size: 10px; color: var(--ink2); text-align: center; padding-bottom: 2px; }
 .cal-d { position: relative; height: 34px; border-radius: 6px; font-size: 11px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 2px; color: var(--ink2); background: color-mix(in srgb, var(--surface) 60%, transparent); font-variant-numeric: tabular-nums; }
-.cal-d.on { color: var(--ink); background: var(--surface); border: 1px solid var(--ring); cursor: pointer; }
+  justify-content: center; gap: 2px; color: var(--ink2); background: color-mix(in srgb, var(--surface) 60%, transparent); font-variant-numeric: tabular-nums;
+  box-sizing: border-box; border: 1px solid transparent; }   /* every cell: same 1 px border, only colour/style changes */
+.cal-d.on { color: var(--ink); background: var(--surface); border-color: var(--ring); cursor: pointer; }
 .cal-d.on:hover { border-color: var(--s1); }
 .cal-d .dots { display: flex; gap: 2px; height: 5px; }
 .cal-d .dots i { width: 5px; height: 5px; border-radius: 50%; }
-.cal-d.today { outline: 2px solid var(--s1); outline-offset: -1px; }
-.cal-d.race { color: #fff; font-weight: 700; border: none; cursor: default; }
+.cal-d.today { border: 1px solid var(--s1); color: var(--ink); font-weight: 700; }
+.cal-d.race { color: #fff; font-weight: 700; border-color: transparent; cursor: default; }
 .cal-d.race .pkm { color: #fff; }
 .cal-d.race.A { background: #ec4647; } .cal-d.race.B { background: #f47230; } .cal-d.race.C { background: #8a8a8a; }
 .cal-d.race::after { content: "🏁"; position: absolute; top: -5px; right: -4px; font-size: 10px; }
 .cal-d.blank { background: none; }
 /* planned (future) sessions: dashed outline, km in the session colour */
-.cal-d.plan { color: var(--ink); border: 1px dashed var(--pc, var(--axis)); cursor: pointer; background: color-mix(in srgb, var(--pc, var(--surface)) 10%, var(--surface)); }
+.cal-d.plan { color: var(--ink); border-style: dashed; border-color: var(--pc, var(--axis)); cursor: pointer; background: color-mix(in srgb, var(--pc, var(--surface)) 10%, var(--surface)); }
 .cal-d.plan:hover { border-style: solid; }
 .cal-d .pkm { font-size: 10px; font-weight: 650; color: var(--pc, var(--ink2)); line-height: 1; }
 .cal-d .pkm.g { color: var(--ink2); font-weight: 500; }

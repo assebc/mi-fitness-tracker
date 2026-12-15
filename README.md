@@ -51,7 +51,7 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
    - `TZ`: your timezone, e.g. `Europe/Lisbon`. Default `UTC`. Sets where each day starts and ends.
    - `MIFIT_REGION`: force a Mi Fitness region (`de`, `sg`, `us`, `ru`, `i2`, `cn`).
      It's auto-detected if unset.
-   - `RUN_CODES`: Xiaomi sport codes counted as running. Default `1,3,5` (outdoor, treadmill and trail runs).
+   - `ACTIVITY_CODES`: how Xiaomi sport codes map to activity types (see below).
 
 > **Your dashboard is public.** GitHub Pages sites on free plans are public, so anyone
 > with the link can see your health data and running schedule. If you don't want
@@ -69,16 +69,27 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
 
 ## What's on the dashboard
 
-- **Tiles:** this week's km, 4-week average, 28-day pace, runs, resting HR, sleep and steps
+**Overview**
+- **Tiles:** this week's km, weekly average, 28-day pace, runs, resting HR, sleep and steps
+- **Per-run averages** for the selected range: distance, time, calories, training load and
+  speed, compared with the previous period of the same length
 - **Charts:** weekly distance, pace per run, training load (7-day vs 28-day), resting HR,
   sleep and daily steps, over 30 days to 2 years. Each chart has a data table under "Show data".
-- **Recent runs** table
-- **Training suggestions**, based on:
+- **Recent runs** table (road, treadmill and trail)
+
+**Activities**
+- Sessions, time and distance per activity type: run, trail run, swim, hybrid, padel,
+  football and walk
+- Weekly training time stacked by activity
+- Recent activities with an icon per type, filterable by type
+
+**Training suggestions**, based on:
   - recovery: resting HR vs your baseline and recent sleep
   - load balance: the acute:chronic ratio of heart-rate-weighted load (TRIMP)
   - the 10% weekly-volume rule and how big your long run is relative to the week
   - days since your last run, and readiness for a quality session
   - aerobic efficiency: distance per heartbeat, this month vs last
+  - cross-training: no hybrid/strength session in 2 weeks, or padel/football in the last 24 h
   - steps vs your Mi Fitness step goal
 
 The suggestions are heuristics, not medical advice.
@@ -97,7 +108,9 @@ The suggestions are heuristics, not medical advice.
 
 ## Notes
 
-- **Running detection:** Xiaomi sport codes `1` (outdoor run), `3` (treadmill / indoor
-  run) and `5` (trail run) count as running. If other runs are missing, find their `source_sport_code`
-  in `data/workouts.json` and set `RUN_CODES` (environment or repo variable), e.g. `1,3,5,7`.
+- **Activity types:** Mi Fitness only stores a number per workout (`source_sport_code` in
+  `data/workouts.json`). The default mapping is
+  `run:1,3;trail:5;swim:9;hybrid:7,8,309;padel:609;football:600;walk:2`. Your codes may
+  differ, so check yours and set `ACTIVITY_CODES` (environment or repo variable) in the same
+  format. `run` and `trail` count towards the running stats; unmapped codes show as "Other".
 - mifit is unofficial and can break when Xiaomi changes its cloud.

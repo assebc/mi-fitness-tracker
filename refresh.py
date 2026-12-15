@@ -28,10 +28,32 @@ OUT = ROOT / "dashboard.html"
 TEMPLATE = ROOT / "template.html"
 DEMO_MARKER = DATA / ".demo"  # present while ./data holds synthetic demo data
 
-# Xiaomi sport codes counted as running: 1 = outdoor run, 3 = treadmill / indoor
-# run, 5 = trail run. If other runs don't show up, find their `source_sport_code` in
-# data/workouts.json and add it here, or set RUN_CODES, e.g. RUN_CODES="1,3,5,7".
-RUN_CODES = {int(c) for c in os.environ.get("RUN_CODES", "1,3,5").split(",") if c.strip()}
+# Activity types, mapped from Xiaomi's numeric sport codes (`source_sport_code` in
+# data/workouts.json). Mi Fitness only stores the number, so check your own codes and
+# override with the ACTIVITY_CODES environment variable in the same format.
+# Types: run, trail, swim, hybrid, padel, football, walk (anything unmapped is "other").
+# "run" and "trail" both count towards the running stats.
+DEFAULT_ACTIVITY_CODES = "run:1,3;trail:5;swim:9;hybrid:7,8,309;padel:609;football:600;walk:2"
+RUN_TYPES = {"run", "trail"}
+
+
+def _parse_activity_codes(spec: str) -> dict[int, str]:
+    codes: dict[int, str] = {}
+    for part in spec.split(";"):
+        if ":" not in part:
+            continue
+        kind, nums = part.split(":", 1)
+        for n in nums.split(","):
+            if n.strip():
+                codes[int(n)] = kind.strip().lower()
+    return codes
+
+
+ACTIVITY_CODES = _parse_activity_codes(os.environ.get("ACTIVITY_CODES", "").strip() or DEFAULT_ACTIVITY_CODES)
+
+
+def activity_type(w: dict) -> str:
+    return ACTIVITY_CODES.get(w.get("source_sport_code")) or ("run" if w.get("sport") == "running" else "other")
 
 # Mi Fitness regional server holding your data. mifit can't always tell the region
 # at login and then falls back to "cn", which returns nothing for non-China accounts.
@@ -217,16 +239,27 @@ def analyse() -> dict:
         return dur * x * 0.64 * math.exp(1.92 * x)  # Banister TRIMP
 
     load_by_day: dict[str, float] = {}
-    runs = []
+    runs, activities = [], []
     for w in wk:
         ds = _local_day(w).isoformat()
-        load_by_day[ds] = load_by_day.get(ds, 0) + trimp(w)
-        is_run = w.get("sport") == "running" or w.get("source_sport_code") in RUN_CODES
-        if is_run and w.get("distance_m") and w.get("duration_s"):
-            km = w["distance_m"] / 1000
-            runs.append({"date": ds, "km": round(km, 2), "min": round(w["duration_s"] / 60, 1),
+        if ds < first.isoformat():
+            continue
+        load = trimp(w)
+        load_by_day[ds] = load_by_day.get(ds, 0) + load
+        kind = activity_type(w)
+        off = w.get("utc_offset_s")
+        start = (datetime.fromtimestamp(w["start_epoch_s"] + off, tz=timezone.utc) if off is not None
+                 else datetime.fromtimestamp(w["start_epoch_s"]))
+        km = (w.get("distance_m") or 0) / 1000
+        activities.append({"date": ds, "time": start.strftime("%H:%M"), "type": kind,
+                           "km": round(km, 2) if km else None,
+                           "min": round((w.get("duration_s") or 0) / 60, 1),
+                           "hr": w.get("avg_hr_bpm"), "kcal": w.get("total_kcal") or w.get("active_kcal"),
+                           "load": round(load), "code": w.get("source_sport_code")})
+        if kind in RUN_TYPES and km and w.get("duration_s"):
+            runs.append({"date": ds, "type": kind, "km": round(km, 2), "min": round(w["duration_s"] / 60, 1),
                          "pace": round(w["duration_s"] / km), "hr": w.get("avg_hr_bpm"),
-                         "load": round(trimp(w))})
+                         "kcal": w.get("total_kcal") or w.get("active_kcal"), "load": round(load)})
 
     series = []
     acute = chronic = 0.0
@@ -257,10 +290,11 @@ def analyse() -> dict:
     return {"generated": datetime.now().strftime("%Y-%m-%d %H:%M"), "profile": profile,
             "demo": DEMO_MARKER.exists(),
             "rhr_baseline": rhr_base, "series": series, "runs": runs, "weeks": week_list,
-            "suggestions": suggest(series, runs, week_list, profile, rhr_base)}
+            "activities": activities,
+            "suggestions": suggest(series, runs, week_list, profile, rhr_base, activities)}
 
 
-def suggest(series, runs, weeks, profile, rhr_base) -> list[dict]:
+def suggest(series, runs, weeks, profile, rhr_base, activities=()) -> list[dict]:
     """Rule-based training suggestions. Each: level (good/info/warn), title, detail."""
     out = []
     last7 = series[-7:]
@@ -346,6 +380,19 @@ def suggest(series, runs, weeks, profile, rhr_base) -> list[dict]:
     else:
         out.append({"level": "info", "title": "No runs recorded yet",
                     "detail": "Start with 3 easy runs a week of 20-30 min (run/walk is fine) and build from there."})
+
+    # Cross-training: strength/hybrid work supports running and reduces injury risk
+    def days_since(kind):
+        ds = [a["date"] for a in activities if a["type"] == kind]
+        return (today - date.fromisoformat(max(ds))).days if ds else None
+    hyb = days_since("hybrid")
+    if hyb is not None and hyb > 14 and not fatigued:
+        out.append({"level": "info", "title": f"No hybrid session in {hyb} days",
+                    "detail": "One 20-30 min strength or hybrid session a week (lunges, step-ups, core) helps running economy and injury resilience."})
+    sport = [a for a in activities if a["type"] in ("padel", "football") and (today - date.fromisoformat(a["date"])).days <= 1]
+    if sport and not fatigued:
+        out.append({"level": "info", "title": f"{sport[-1]['type'].capitalize()} in the last 24 h",
+                    "detail": "Court and pitch sports are hard on the legs (sprints, cutting). Keep today's run easy or make it a rest day."})
 
     # General activity
     goal = (profile or {}).get("step_goal") or 8000

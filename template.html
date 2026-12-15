@@ -9,7 +9,7 @@
   color-scheme: light;
   --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
   --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
-  --s1: #257de0; --s2: #f47230;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s0: #9c9c9c;
   --good: #0aac23; --warn: #fbb315; --info: #257de0; --good-text: #006c10;
 }
 @media (prefers-color-scheme: dark) {
@@ -17,13 +17,13 @@
     color-scheme: dark;
     --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
     --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
-    --s1: #338ced; --s2: #e76624; --info: #338ced; --good-text: #53c556;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s0: #6b6b6b; --info: #338ced; --good-text: #53c556;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink);
   font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+main { padding: 20px clamp(12px, 2vw, 28px) 40px; }
 header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .sub { color: var(--ink2); font-size: 13px; }
@@ -39,6 +39,12 @@ h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .tile .delta.up { color: var(--good-text); }
 h2 { font-size: 15px; margin: 0 0 2px; font-weight: 620; }
 .suggest { margin-bottom: 16px; }
+.avg { margin-bottom: 16px; }
+.avg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-top: 10px; }
+.avg-row .label { color: var(--ink2); font-size: 12px; }
+.avg-row .value { font-size: 22px; font-weight: 650; }
+.avg-row .unit { font-size: 13px; color: var(--ink2); font-weight: 400; margin-left: 3px; }
+.avg-row .delta { font-size: 12px; color: var(--ink2); }
 .suggest ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
 .suggest li { display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--ring); }
 .badge { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; text-transform: uppercase;
@@ -46,7 +52,7 @@ h2 { font-size: 15px; margin: 0 0 2px; font-weight: 620; }
 .badge.good { background: var(--good); } .badge.info { background: var(--info); } .badge.warn { background: var(--warn); color: #0b0b0b; }
 .suggest b { display: block; font-weight: 620; }
 .suggest span.d { color: var(--ink2); font-size: 13px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 16px; }
 @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: 220px; margin-top: 8px; overflow: visible; }
@@ -67,6 +73,30 @@ th { color: var(--ink2); font-weight: 550; }
 details table { max-height: 240px; display: block; overflow: auto; margin-top: 6px; }
 .runs { margin-top: 16px; }
 .demo { border-color: var(--warn); margin-bottom: 16px; }
+.tabs { display: flex; gap: 4px; margin-top: 10px; }
+.tabs a { color: var(--ink2); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-weight: 550; }
+.tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
+.view[hidden] { display: none; }
+.act-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
+.act-tile { display: flex; gap: 12px; align-items: center; }
+.icon { flex: none; position: relative; display: inline-block; width: 36px; height: 36px; border-radius: 50%; font-size: 19px;
+  background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
+.icon.sm { width: 26px; height: 26px; font-size: 14px; }
+/* Centre the glyph geometrically: emoji line boxes differ between browsers (Safari vs Chrome) */
+.icon > i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-style: normal; line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.act-tile .label { color: var(--ink2); font-size: 12px; }
+.act-tile .value { font-size: 20px; font-weight: 650; }
+.act-tile .delta { font-size: 12px; color: var(--ink2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.chips button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; color: var(--ink2); background: var(--surface);
+  border: 1px solid var(--ring); border-radius: 16px; padding: 4px 10px 4px 6px; cursor: pointer; }
+.chips button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--c); font-weight: 600; }
+.chips button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.acts td.what .w { display: flex; align-items: center; gap: 10px; }
+.acts td.what b { font-weight: 600; }
+.acts td.what span { color: var(--ink2); font-size: 12px; display: block; }
 .empty { color: var(--ink2); padding: 40px 0; text-align: center; }
 footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
 </style>
@@ -77,6 +107,10 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     <div>
       <h1>Running &amp; fitness</h1>
       <div class="sub" id="gen"></div>
+      <nav class="tabs" aria-label="Pages">
+        <a href="#overview" data-view="overview">Overview</a>
+        <a href="#activities" data-view="activities">Activities</a>
+      </nav>
     </div>
     <div class="range" role="group" aria-label="Time range">
       <button data-days="30">30 days</button>
@@ -88,7 +122,14 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
   </header>
 
   <div class="card demo" id="demo" hidden><b>Demo data.</b> These numbers are synthetic. Log in with <code>.venv/bin/mifit login</code>, then run <code>refresh.py</code> to load your own.</div>
+  <div class="view" id="view-overview">
   <section class="tiles" id="tiles"></section>
+
+  <section class="card avg">
+    <h2>Per-run averages</h2>
+    <div class="sub" id="avg-sub"></div>
+    <div class="avg-row" id="avg-row"></div>
+  </section>
 
   <section class="card suggest">
     <h2>Training suggestions</h2>
@@ -109,8 +150,19 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
     <h2>Recent runs</h2>
     <div id="runs"></div>
   </section>
+  </div>
 
-  <footer>Data: Mi Fitness (Xiaomi cloud) via mifit. Stored only on this computer. Run <code>refresh.py</code> to update.</footer>
+  <div class="view" id="view-activities" hidden>
+    <section class="act-tiles" id="act-tiles"></section>
+    <section class="card chart" id="c-mix"><h2>Weekly training time by activity</h2><div class="sub">hours per week (Mon-Sun)</div></section>
+    <section class="card runs">
+      <h2>Recent activities</h2>
+      <div class="chips" id="chips" role="group" aria-label="Filter activities"></div>
+      <div id="acts"></div>
+    </section>
+  </div>
+
+  <footer>Data: Mi Fitness (Xiaomi cloud) via mifit. Run <code>refresh.py</code> to update.</footer>
 </main>
 
 <script>
@@ -147,7 +199,9 @@ function niceTicks(lo, hi, n = 4, steps) {
 function chart(container, opts) {
   container.querySelectorAll("svg, .tip, .legend, details, .empty").forEach(n => n.remove());
   const n = opts.x.length;
-  const vals = opts.series.flatMap(s => s.values).filter(v => v != null);
+  const stacks = opts.series.filter(s => s.kind === "stack");
+  const totals = opts.x.map((_, i) => stacks.reduce((a, s) => a + (s.values[i] || 0), 0));
+  const vals = opts.series.filter(s => s.kind !== "stack").flatMap(s => s.values).concat(stacks.length ? totals : []).filter(v => v != null);
   if (!n || !vals.length) {
     const e = document.createElement("div"); e.className = "empty"; e.textContent = "No data in this range";
     container.appendChild(e); return;
@@ -181,6 +235,7 @@ function chart(container, opts) {
 
   for (const s of opts.series) {
     const color = css(s.color);
+    if (s.kind === "stack") continue; // drawn below
     if (s.kind === "bar") {
       const bw = Math.max(1, Math.min(18, band - 2));
       s.values.forEach((v, i) => {
@@ -204,6 +259,24 @@ function chart(container, opts) {
     } else if (s.kind === "dot") {
       s.values.forEach((v, i) => { if (v != null) el("circle", { cx: xc(i), cy: y(v), r: 4, fill: color, stroke: css("--surface"), "stroke-width": 2, opacity: s.opacity || 1 }, svg); });
     }
+  }
+
+  if (stacks.length) {
+    const bw = Math.max(1, Math.min(22, band - 2));
+    opts.x.forEach((_, i) => {
+      let cum = 0;
+      const segs = stacks.filter(s => s.values[i] > 0);
+      segs.forEach((s, k) => {
+        const v = s.values[i], top = y(cum + v), bot = y(cum), x0 = xc(i) - bw / 2;
+        const gap = k ? 2 : 0;                      // 2px surface gap between segments
+        const h = Math.max(0, bot - top - gap);
+        if (k === segs.length - 1) {                 // rounded data-end on the top segment
+          const r = Math.min(4, bw / 2, h);
+          el("path", { fill: css(s.color), d: `M${x0},${top + h} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${top + h} Z` }, svg);
+        } else el("rect", { x: x0, y: top, width: bw, height: h, fill: css(s.color) }, svg);
+        cum += v;
+      });
+    });
   }
 
   // hover layer
@@ -234,6 +307,18 @@ function chart(container, opts) {
     det.innerHTML = `<summary>Show data</summary><table><thead><tr>${opts.table.cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${
       opts.table.rows.slice().reverse().map(r => `<tr>${r.map(c => `<td>${c ?? "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     container.appendChild(det);
+    det.addEventListener("toggle", () => syncRow(container, det.open));
+  }
+}
+
+// Opening "Show data" on one chart opens it on every chart in the same visual row
+function syncRow(card, open) {
+  const grid = card.parentElement;
+  if (!grid || !grid.classList.contains("grid")) return;
+  for (const c of grid.children) {
+    if (c === card || Math.abs(c.offsetTop - card.offsetTop) > 4) continue;
+    const d = c.querySelector("details");
+    if (d && d.open !== open) d.open = open;   // equality check stops toggle ping-pong
   }
 }
 
@@ -241,18 +326,87 @@ function rolling(xs, k) {
   return xs.map((_, i) => { const w = xs.slice(Math.max(0, i - k + 1), i + 1).filter(v => v != null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
 }
 
+// Activity types: fixed order = fixed categorical colour slot (never re-assigned by filters)
+const TYPES = {
+  run:      { label: "Run",       icon: "🏃", color: "--s1" },
+  trail:    { label: "Trail run", icon: "⛰️", color: "--s2" },
+  swim:     { label: "Swim",      icon: "🏊", color: "--s3" },
+  hybrid:   { label: "Hybrid",    icon: "🏋️", color: "--s4" },
+  padel:    { label: "Padel",     icon: "🎾", color: "--s5" },
+  football: { label: "Football",  icon: "⚽", color: "--s6" },
+  walk:     { label: "Walk",      icon: "🚶", color: "--s0" },
+  other:    { label: "Other",     icon: "•",  color: "--s0" },
+};
+const T = k => TYPES[k] || TYPES.other;
+const icon = (k, sm) => `<span class="icon${sm ? " sm" : ""}" style="--c:var(${T(k).color})" role="img" aria-label="${T(k).label}"><i>${T(k).icon}</i></span>`;
+const fmtDur = m => { const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${String(mm).padStart(2, "0")}m` : `${mm}m`; };
+const SHOWN = new Set(["run", "trail", "swim", "hybrid", "padel", "football"]);  // walks & other off by default
+
 let DAYS = 90;
+const VIEWS = ["overview", "activities"];
+const view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
 function render() {
-  if (!DATA) { $("main").innerHTML = '<p class="empty">No data. Run refresh.py.</p>'; return; }
-  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - DAYS + 1);
-  const cut = cutoff.toISOString().slice(0, 10);
+  const v = view();
+  VIEWS.forEach(n => { $("#view-" + n).hidden = n !== v; });
+  document.querySelectorAll(".tabs a").forEach(a => a.toggleAttribute("aria-current", false) || (a.dataset.view === v && a.setAttribute("aria-current", "page")));
+  if (!DATA) return;
+  v === "activities" ? renderActivities() : renderOverview();
+}
+
+// Local calendar date as YYYY-MM-DD (toISOString would convert to UTC and can shift the day)
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (ds, n) => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+function cutoffDate() { const c = new Date(); c.setDate(c.getDate() - DAYS + 1); return ymd(c); }
+
+function renderActivities() {
+  const cut = cutoffDate();
+  const A = (DATA.activities || []).filter(a => a.date >= cut);
+  const keys = Object.keys(TYPES).filter(k => A.some(a => a.type === k));
+
+  // per-type tiles
+  $("#act-tiles").innerHTML = keys.map(k => {
+    const xs = A.filter(a => a.type === k), min = xs.reduce((t, a) => t + a.min, 0), km = xs.reduce((t, a) => t + (a.km || 0), 0);
+    return `<div class="card act-tile">${icon(k)}<div><div class="label">${T(k).label}</div><div class="value">${xs.length}<span class="unit"> sessions</span></div>
+      <div class="delta">${fmtDur(min)}${km >= 0.5 ? ` · ${km.toFixed(k === "swim" ? 1 : 0)} km` : ""}</div></div></div>`;
+  }).join("") || '<p class="empty">No activities in this range</p>';
+
+  // weekly hours by type (stacked), only shown types
+  const weekOf = ds => { const d = new Date(ds + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+  const weeks = [];
+  const todayS = ymd(new Date());
+  for (let w = weekOf(cut); w <= todayS; w = addDays(w, 7)) weeks.push(w);
+  const mixKeys = Object.keys(TYPES).filter(k => SHOWN.has(k) && keys.includes(k));
+  const hours = Object.fromEntries(mixKeys.map(k => [k, weeks.map(w => +(A.filter(a => a.type === k && weekOf(a.date) === w).reduce((t, a) => t + a.min, 0) / 60).toFixed(2))]));
+  chart($("#c-mix"), {
+    x: weeks, yFmt: v => v + "h",
+    series: mixKeys.map(k => ({ name: T(k).label, values: hours[k], color: T(k).color, kind: "stack" })),
+    tip: i => `<b>Week of ${fmtDate(weeks[i])}</b><br>` + (mixKeys.filter(k => hours[k][i]).map(k => `${T(k).label}: ${fmtDur(hours[k][i] * 60)}`).join("<br>") || "No activities"),
+    table: { cols: ["Week", ...mixKeys.map(k => T(k).label + " (h)")], rows: weeks.map((w, i) => [w, ...mixKeys.map(k => hours[k][i] || null)]) },
+  });
+
+  // filter chips
+  $("#chips").innerHTML = keys.map(k => `<button data-type="${k}" style="--c:var(${T(k).color})" aria-pressed="${SHOWN.has(k)}"><i></i>${T(k).label}</button>`).join("");
+  $("#chips").querySelectorAll("button").forEach(b => b.onclick = () => { SHOWN.has(b.dataset.type) ? SHOWN.delete(b.dataset.type) : SHOWN.add(b.dataset.type); renderActivities(); });
+
+  // recent activities list
+  const list = A.filter(a => SHOWN.has(a.type)).slice(-60).reverse();
+  const pace = a => !a.km ? "–" : a.type === "swim" ? `${fmtPace(a.min * 60 / (a.km * 10))}/100m` : (a.type === "run" || a.type === "trail" || a.type === "walk") ? `${fmtPace(a.min * 60 / a.km)}/km` : "–";
+  $("#acts").innerHTML = list.length ? `<table class="acts"><thead><tr><th>Activity</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>kcal</th><th>Load</th></tr></thead><tbody>${
+    list.map(a => `<tr><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
+      <td>${a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(2) + " km") : "–"}</td><td>${fmtDur(a.min)}</td><td>${pace(a)}</td>
+      <td>${a.hr ?? "–"}</td><td>${a.kcal ?? "–"}</td><td>${a.load}</td></tr>`).join("")}</tbody></table>`
+    : '<p class="empty">No activities for the selected filters</p>';
+}
+
+function renderOverview() {
+  const cut = cutoffDate(), cutoff = new Date(cut + "T00:00");
   const S = DATA.series.filter(d => d.date >= cut);
   const R = DATA.runs.filter(r => r.date >= cut);
-  const Wk = DATA.weeks.filter(w => w.week >= new Date(cutoff.getTime() - 6 * 864e5).toISOString().slice(0, 10));
+  const Wk = DATA.weeks.filter(w => w.week >= addDays(cut, -6));
   const goal = (DATA.profile && DATA.profile.step_goal) || 8000;
 
   // Tiles
-  const today = new Date().toISOString().slice(0, 10);
+  const today = ymd(new Date());
   const all = DATA.series, last7 = all.slice(-7), prev7 = all.slice(-14, -7);
   const runs28 = DATA.runs.filter(r => (new Date(today) - new Date(r.date)) / 864e5 < 28);
   const runs56 = DATA.runs.filter(r => { const a = (new Date(today) - new Date(r.date)) / 864e5; return a >= 28 && a < 56; });
@@ -279,10 +433,29 @@ function render() {
   ];
   $("#tiles").innerHTML = tiles.map(([l, v, u, d]) => `<div class="card tile"><div class="label">${l}</div><div class="value">${v}<span class="unit">${u}</span></div>${d}</div>`).join("");
 
+  // Per-run averages over the selected range, vs the same-length period before it
+  const prevCut = addDays(cut, -DAYS);
+  const Rp = DATA.runs.filter(r => r.date >= prevCut && r.date < cut);
+  const avgOf = (rs, f) => mean(rs.map(f));
+  const cmp = (cur, prev, fmt) => cur == null || prev == null ? "" :
+    `<div class="delta">${cur >= prev ? "▲" : "▼"} ${fmt(Math.abs(cur - prev))} vs previous ${DAYS} days</div>`;
+  const kmh = rs => { const km = rs.reduce((a, r) => a + r.km, 0), h = rs.reduce((a, r) => a + r.min, 0) / 60; return h ? km / h : null; };
+  const avgTiles = [
+    ["Distance", avgOf(R, r => r.km), v => v.toFixed(1), "km"],
+    ["Time", avgOf(R, r => r.min), v => fmtDur(v), ""],
+    ["Calories", avgOf(R, r => r.kcal), v => Math.round(v).toLocaleString(), "kcal"],
+    ["Training load", avgOf(R, r => r.load), v => Math.round(v), ""],
+    ["Speed", kmh(R), v => v.toFixed(1), "km/h"],
+  ];
+  const prevVals = [avgOf(Rp, r => r.km), avgOf(Rp, r => r.min), avgOf(Rp, r => r.kcal), avgOf(Rp, r => r.load), kmh(Rp)];
+  $("#avg-sub").textContent = `${R.length} runs in the last ${DAYS} days (road, treadmill and trail)`;
+  $("#avg-row").innerHTML = avgTiles.map(([l, v, f, u], i) =>
+    `<div><div class="label">${l}</div><div class="value">${v == null ? "–" : f(v)}<span class="unit">${u}</span></div>${v == null ? "" : cmp(v, prevVals[i], f)}</div>`).join("");
+
   // Suggestions
-  const icon = { good: "✓ Go", info: "i Note", warn: "! Caution" };
+  const badge = { good: "✓ Go", info: "i Note", warn: "! Caution" };
   $("#suggestions").innerHTML = DATA.suggestions.map(s =>
-    `<li><span class="badge ${s.level}">${icon[s.level]}</span><div><b>${s.title}</b><span class="d">${s.detail}</span></div></li>`).join("");
+    `<li><span class="badge ${s.level}">${badge[s.level]}</span><div><b>${s.title}</b><span class="d">${s.detail}</span></div></li>`).join("");
 
   // Charts
   chart($("#c-weekly"), {
@@ -325,8 +498,8 @@ function render() {
 
   // Runs table
   const rr = R.slice(-15).reverse();
-  $("#runs").innerHTML = rr.length ? `<table><thead><tr><th>Date</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>Load</th></tr></thead><tbody>${
-    rr.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${r.km.toFixed(2)} km</td><td>${Math.floor(r.min / 60) ? Math.floor(r.min / 60) + "h " : ""}${Math.round(r.min % 60)}m</td><td>${fmtPace(r.pace)}/km</td><td>${r.hr ?? "–"}</td><td>${r.load}</td></tr>`).join("")}</tbody></table>`
+  $("#runs").innerHTML = rr.length ? `<table class="acts"><thead><tr><th>Run</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>Load</th></tr></thead><tbody>${
+    rr.map(r => `<tr><td class="what"><div class="w">${icon(r.type || "run", true)}<div><b>${T(r.type || "run").label}</b><span>${fmtDate(r.date)}</span></div></div></td><td>${r.km.toFixed(2)} km</td><td>${Math.floor(r.min / 60) ? Math.floor(r.min / 60) + "h " : ""}${Math.round(r.min % 60)}m</td><td>${fmtPace(r.pace)}/km</td><td>${r.hr ?? "–"}</td><td>${r.load}</td></tr>`).join("")}</tbody></table>`
     : '<p class="empty">No runs in this range</p>';
 }
 
@@ -334,11 +507,13 @@ document.querySelectorAll(".range button").forEach(b => b.addEventListener("clic
   document.querySelectorAll(".range button").forEach(x => x.setAttribute("aria-pressed", x === b));
   DAYS = +b.dataset.days; render();
 }));
+addEventListener("hashchange", render);
+if (!DATA) $("main").innerHTML = '<p class="empty">No data. Run refresh.py.</p>';
 if (DATA) $("#gen").textContent = `Updated ${DATA.generated}`;
 if (DATA && DATA.demo) $("#demo").hidden = false;
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-render();
+if (DATA) render();
 </script>
 </body>
 </html>

@@ -130,6 +130,15 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
 .cal-legend .rk { border-radius: 3px; width: 12px; height: 12px; vertical-align: -2px; }
 .cal-year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; margin-top: 10px; }
+/* The Calendar page fills the rest of the window (height set in fitCalendar): month rows, week rows
+   and day cells all stretch, so the year fits without page scrolling; a long race list scrolls inside. */
+.cal-split.fit { overflow: hidden; }
+.cal-split.fit > .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.cal-split.fit .cal-year { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 10px 22px; }
+.cal-split.fit .cal-m { display: flex; flex-direction: column; min-height: 0; }
+.cal-split.fit .cal-g { flex: 1; min-height: 0; grid-template-rows: auto repeat(6, minmax(0, 1fr)); }
+.cal-split.fit .cal-d { height: auto; min-height: 0; }
+.cal-split.fit #races { flex: 1; min-height: 0; overflow-y: auto; }
 @media (min-width: 900px) { .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 2000px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -162,8 +171,20 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .races-empty code { font-size: 12px; }
 .acts tr.clickable { cursor: pointer; }
 .acts tr.clickable:hover td { background: var(--hover, rgba(127,127,127,.08)); }
-dialog#act-dialog { width: min(1100px, 94vw); max-height: 92vh; border: 1px solid var(--ring); border-radius: 14px; padding: 0;
-  background: var(--page); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+/* The dialog is a transparent frame: the panel scrolls inside it, pager arrows and counter sit outside the panel */
+dialog#act-dialog { width: min(1100px, 86vw); max-width: none; max-height: none; border: none; padding: 0; background: none;
+  color: var(--ink); overflow: visible; }
+.ad-panel { max-height: 86vh; overflow: auto; border: 1px solid var(--ring); border-radius: 14px; background: var(--page);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+.ad-nav, .ad-count { display: none; }
+dialog.paged .ad-nav { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--ring); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 26px; line-height: 1; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+dialog.paged .ad-nav:hover { border-color: var(--s1); }
+dialog.paged .ad-nav.prev { left: -62px; } dialog.paged .ad-nav.next { right: -62px; }
+dialog.paged .ad-count { display: block; position: absolute; left: 50%; bottom: -38px; transform: translateX(-50%);
+  background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 4px 14px; font-weight: 600;
+  font-variant-numeric: tabular-nums; font-size: 14px; }
 dialog#act-dialog::backdrop { background: rgba(0,0,0,.55); }
 .ad-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 14px 18px; background: var(--page); border-bottom: 1px solid var(--ring); }
@@ -357,8 +378,13 @@ header { align-items: stretch; }
 
 </main>
 <dialog id="act-dialog" aria-labelledby="ad-title">
-  <div class="ad-head"><div id="ad-title"></div><button class="ad-close" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
-  <div id="ad-body"></div>
+  <button class="ad-nav prev" aria-label="Previous activity" onclick="adPage(-1)">‹</button>
+  <div class="ad-panel">
+    <div class="ad-head"><div id="ad-title"></div><button class="ad-close" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
+    <div id="ad-body"></div>
+  </div>
+  <button class="ad-nav next" aria-label="Next activity" onclick="adPage(1)">›</button>
+  <div class="ad-count" id="ad-count" aria-live="polite"></div>
 </dialog>
 
 <script>
@@ -649,9 +675,21 @@ function renderActivityList() {
 
 // Activity detail dialog: summary for every activity; splits, pace/HR curves and time in zones for
 // outdoor runs whose per-second record was read (DATA.details, keyed by the workout's start epoch).
-function openActivity(id) {
+// Pager for days with several activities: arrows outside the panel and a 1/N counter (also ← / → keys).
+let AD_LIST = [], AD_I = 0;
+function adPage(step) {
+  if (AD_LIST.length < 2) return;
+  AD_I = (AD_I + step + AD_LIST.length) % AD_LIST.length;
+  openActivity(AD_LIST[AD_I], AD_LIST);
+}
+function openActivity(id, list) {
   const a = (DATA.activities || []).find(x => x.id === id);
   if (!a) return;
+  AD_LIST = list && list.length ? list : [id];
+  AD_I = Math.max(0, AD_LIST.indexOf(id));
+  const many = AD_LIST.length > 1;
+  $("#act-dialog").classList.toggle("paged", many);
+  $("#ad-count").textContent = many ? `${AD_I + 1} / ${AD_LIST.length}` : "";
   const d = (DATA.details || {})[id];
   const km = a.km || a.km_est, run = ["run", "trail", "walk"].includes(a.type);
   const pace = a.km && run ? fmtPace(a.min * 60 / a.km) : null;
@@ -710,6 +748,16 @@ function openActivity(id) {
   }
 }
 
+function fitCalendar() {
+  const v = $("#view-calendar");
+  v.classList.remove("fit"); v.style.height = "";
+  if (innerWidth < 1100) return;                 // stacked layout: let the page scroll
+  const top = v.getBoundingClientRect().top + scrollY;
+  const h = Math.floor(innerHeight - top - 12);
+  if (h < 420) return;                           // too short to be readable: normal scrolling
+  v.style.height = h + "px"; v.classList.add("fit");
+}
+
 // Calendar page: a 12-month grid of one year (opens on the current year), with dots for
 // the activities trained each day and race days coloured by priority; then the list of planned races.
 let CAL_YEAR = null;
@@ -741,13 +789,15 @@ function renderCalendar() {
       const dots = acts.length ? `<span class="dots">${[...new Set(acts.map(a => a.type))].slice(0, 3).map(t => `<i style="background:${race ? "#fff" : css(T(t).color)}"></i>`).join("")}</span>` : "";
       cells += `<div class="${cls}" data-day="${ds}"${tip ? ` title="${tip.replace(/"/g, "&quot;")}"` : ""}>${d}${dots}</div>`;
     }
+    cells += "<div class='cal-d blank'></div>".repeat(42 - lead - days);   // always 6 week rows
     html += `<div class="cal-m"><h3>${first.toLocaleDateString(undefined, { month: "long" })}<span>${n ? `${n} · ${Math.round(km)} km` : ""}</span></h3><div class="cal-g">${dows}${cells}</div></div>`;
   }
   $("#cal-grid").innerHTML = html;
+  fitCalendar();
   $("#cal-grid").querySelectorAll(".cal-d.on").forEach(c => c.onclick = () => {
     const acts = byDay[c.dataset.day] || [];
-    const best = acts.slice().sort((x, y) => (DATA.details?.[y.id] ? 1 : 0) - (DATA.details?.[x.id] ? 1 : 0) || y.min - x.min)[0];
-    if (best) openActivity(best.id);
+    const ids = acts.slice().sort((x, y) => x.time.localeCompare(y.time)).map(a => a.id);
+    if (ids.length) openActivity(ids[0], ids);   // in time order; arrows page through
   });
 
   // race list
@@ -921,6 +971,12 @@ if (!DATA) $("main").innerHTML = '<p class="empty">No data. Run refresh.py.</p>'
 if (DATA) $("#gen").textContent = `Updated ${DATA.generated} · data from Mi Fitness`;
 if (DATA && DATA.demo) $("#demo").hidden = false;
 if (DATA) renderHeader();
+document.addEventListener("keydown", e => {
+  if (!$("#act-dialog").open) return;
+  if (e.key === "ArrowRight") adPage(1); else if (e.key === "ArrowLeft") adPage(-1);
+});
+// clicking the dimmed backdrop (outside the panel and pager) closes the dialog
+$("#act-dialog").addEventListener("click", e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
 if (DATA) render();

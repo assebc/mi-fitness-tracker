@@ -84,7 +84,10 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
 .view[hidden] { display: none; }
 .act-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
-.act-tile { display: flex; gap: 12px; align-items: center; }
+.act-tile { display: flex; gap: 12px; align-items: center; cursor: pointer; transition: opacity .12s, border-color .12s; }
+.act-tile:hover { border-color: var(--c); }
+.act-tile.selected { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
+.act-tile.faded { opacity: .5; }
 .icon { flex: none; position: relative; display: inline-block; width: 36px; height: 36px; border-radius: 50%; font-size: 19px;
   background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
 .icon.sm { width: 26px; height: 26px; font-size: 14px; }
@@ -100,6 +103,13 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .chips button i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--c); font-weight: 600; }
 .chips button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+.acts tr.month th { text-align: left; padding: 14px 8px 6px; color: var(--ink); font-weight: 650; font-size: 14px; border-bottom: 1px solid var(--axis); }
+.acts tr.month th span { color: var(--ink2); font-weight: 400; font-size: 12px; margin-left: 10px; }
+.acts td.none { color: var(--ink2); text-align: left; }
+.more { display: flex; justify-content: center; margin-top: 12px; }
+.more button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 18px;
+  padding: 6px 16px; cursor: pointer; }
+.more button:hover { border-color: var(--s1); }
 .acts td.what .w { display: flex; align-items: center; gap: 10px; }
 .acts td.what b { font-weight: 600; }
 .acts td.what span { color: var(--ink2); font-size: 12px; display: block; }
@@ -352,8 +362,8 @@ function chart(container, opts) {
         const h = Math.max(0, bot - top - gap);
         if (k === segs.length - 1) {                 // rounded data-end on the top segment
           const r = Math.min(4, bw / 2, h);
-          el("path", { fill: css(s.color), d: `M${x0},${top + h} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${top + h} Z` }, svg);
-        } else el("rect", { x: x0, y: top, width: bw, height: h, fill: css(s.color) }, svg);
+          el("path", { fill: css(s.color), "fill-opacity": s.dim ? 0.18 : 1, d: `M${x0},${top + h} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${top + h} Z` }, svg);
+        } else el("rect", { x: x0, y: top, width: bw, height: h, fill: css(s.color), "fill-opacity": s.dim ? 0.18 : 1 }, svg);
         cum += v;
       });
     });
@@ -379,7 +389,7 @@ function chart(container, opts) {
   const named = opts.series.filter(s => s.name && !s.hideLegend);
   if (named.length >= 2) {
     const lg = document.createElement("div"); lg.className = "legend";
-    lg.innerHTML = named.map(s => `<span><i style="background:${css(s.color)}"></i>${s.name}</span>`).join("");
+    lg.innerHTML = named.map(s => `<span style="opacity:${s.dim ? 0.4 : 1}"><i style="background:${css(s.color)}"></i>${s.name}</span>`).join("");
     container.appendChild(lg);
   }
   if (opts.table) {
@@ -462,7 +472,7 @@ function renderActivities() {
     const xs = A.filter(a => a.type === k), min = xs.reduce((t, a) => t + a.min, 0);
     const km = xs.reduce((t, a) => t + (a.km || 0), 0), est = xs.reduce((t, a) => t + (a.km ? 0 : a.km_est || 0), 0);
     const dist = km >= 0.5 ? ` · ${km.toFixed(k === "swim" ? 1 : 0)} km` : est >= 0.5 ? ` · <span title="Estimated: no GPS for these sessions">≈${est.toFixed(0)} km</span>` : "";
-    return `<div class="card act-tile">${icon(k)}<div><div class="label">${T(k).label}</div><div class="value">${xs.length}<span class="unit"> sessions</span></div>
+    return `<div class="card act-tile${HIGHLIGHT === k ? " selected" : ""}${HIGHLIGHT && HIGHLIGHT !== k ? " faded" : ""}" data-type="${k}" role="button" tabindex="0" aria-pressed="${HIGHLIGHT === k}" title="Highlight in the weekly chart" style="--c:var(${T(k).color})">${icon(k)}<div><div class="label">${T(k).label}</div><div class="value">${xs.length}<span class="unit"> sessions</span></div>
       <div class="delta">${fmtDur(min)}${dist}</div></div></div>`;
   }).join("") || '<p class="empty">No activities in this range</p>';
 
@@ -475,7 +485,7 @@ function renderActivities() {
   const hours = Object.fromEntries(mixKeys.map(k => [k, weeks.map(w => +(A.filter(a => a.type === k && weekOf(a.date) === w).reduce((t, a) => t + a.min, 0) / 60).toFixed(2))]));
   chart($("#c-mix"), {
     x: weeks, yFmt: v => v + "h",
-    series: mixKeys.map(k => ({ name: T(k).label, values: hours[k], color: T(k).color, kind: "stack" })),
+    series: mixKeys.map(k => ({ name: T(k).label, values: hours[k], color: T(k).color, kind: "stack", dim: HIGHLIGHT && HIGHLIGHT !== k })),
     tip: i => `<b>Week of ${fmtDate(weeks[i])}</b><br>` + (mixKeys.filter(k => hours[k][i]).map(k => `${T(k).label}: ${fmtDur(hours[k][i] * 60)}`).join("<br>") || "No activities"),
     table: { cols: ["Week", ...mixKeys.map(k => T(k).label + " (h)")], rows: weeks.map((w, i) => [w, ...mixKeys.map(k => hours[k][i] || null)]) },
   });
@@ -484,14 +494,47 @@ function renderActivities() {
   $("#chips").innerHTML = keys.map(k => `<button data-type="${k}" style="--c:var(${T(k).color})" aria-pressed="${SHOWN.has(k)}"><i></i>${T(k).label}</button>`).join("");
   $("#chips").querySelectorAll("button").forEach(b => b.onclick = () => { SHOWN.has(b.dataset.type) ? SHOWN.delete(b.dataset.type) : SHOWN.add(b.dataset.type); renderActivities(); });
 
-  // recent activities list
-  const list = A.filter(a => SHOWN.has(a.type)).slice(-60).reverse();
+  document.querySelectorAll("#act-tiles .act-tile").forEach(t => {
+    const toggle = () => {
+      HIGHLIGHT = HIGHLIGHT === t.dataset.type ? null : t.dataset.type;
+      if (HIGHLIGHT) SHOWN.add(HIGHLIGHT);           // make sure the highlighted type is in the chart
+      renderActivities();
+    };
+    t.onclick = toggle;
+    t.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  });
+  renderActivityList();
+}
+let HIGHLIGHT = null;   // activity type highlighted in the weekly chart (click a sport card)
+
+// Recent activities: the current month first; "+" loads one more month back each click.
+// Independent of the time-range buttons (it covers the full history), filtered by the type chips.
+let MONTHS_SHOWN = 1;
+const monthKey = ds => ds.slice(0, 7);
+const monthLabel = key => new Date(key + "-01T00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+function monthsBack(n) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return ymd(d).slice(0, 7); }
+
+function renderActivityList() {
+  const all = (DATA.activities || []).filter(a => SHOWN.has(a.type));
+  const oldest = monthsBack(MONTHS_SHOWN - 1);
+  const list = all.filter(a => monthKey(a.date) >= oldest).reverse();
+  const older = all.some(a => monthKey(a.date) < oldest);
   const pace = a => !a.km ? "–" : a.type === "swim" ? `${fmtPace(a.min * 60 / (a.km * 10))}/100m` : (a.type === "run" || a.type === "trail" || a.type === "walk") ? `${fmtPace(a.min * 60 / a.km)}/km` : "–";
-  $("#acts").innerHTML = list.length ? `<table class="acts"><thead><tr><th>Activity</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>kcal</th><th>Load</th></tr></thead><tbody>${
-    list.map(a => `<tr><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
+  const months = [];
+  for (let i = 0; i < MONTHS_SHOWN; i++) months.push(monthsBack(i));
+  const row = a => `<tr><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
       <td>${a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(2) + " km") : a.km_est ? `<span title="Estimated: no GPS for this session">≈${a.km_est.toFixed(1)} km</span>` : "–"}</td><td>${fmtDur(a.min)}</td><td>${pace(a)}</td>
-      <td>${a.hr ?? "–"}</td><td>${a.kcal ?? "–"}</td><td>${a.load}</td></tr>`).join("")}</tbody></table>`
-    : '<p class="empty">No activities for the selected filters</p>';
+      <td>${a.hr ?? "–"}</td><td>${a.kcal ?? "–"}</td><td>${a.load}</td></tr>`;
+  const body = months.map(m => {
+    const xs = list.filter(a => monthKey(a.date) === m);
+    const km = xs.reduce((t, a) => t + (a.km || a.km_est || 0), 0), min = xs.reduce((t, a) => t + a.min, 0);
+    return `<tr class="month"><th colspan="7">${monthLabel(m)}<span>${xs.length} activities · ${fmtDur(min)} · ${km.toFixed(0)} km</span></th></tr>` +
+      (xs.length ? xs.map(row).join("") : `<tr><td colspan="7" class="none">No activities</td></tr>`);
+  }).join("");
+  $("#acts").innerHTML = `<table class="acts"><thead><tr><th>Activity</th><th>Distance</th><th>Time</th><th>Pace</th><th>Avg HR</th><th>kcal</th><th>Load</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="more">${older ? `<button id="more-btn" aria-label="Show ${monthLabel(monthsBack(MONTHS_SHOWN))}">＋ Show ${monthLabel(monthsBack(MONTHS_SHOWN))}</button>` : '<span class="sub">No older activities</span>'}</div>`;
+  const btn = $("#more-btn");
+  if (btn) btn.onclick = () => { MONTHS_SHOWN++; renderActivityList(); };
 }
 
 // Zone colours: Z1 grey, Z2 green, Z3 yellow, Z4 orange, Z5 red (zone names are always shown too)

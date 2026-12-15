@@ -111,15 +111,17 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .bests dd { margin: 0; font-weight: 620; font-variant-numeric: tabular-nums; }
 .bests dd.none { color: var(--ink2); font-weight: 400; }
 @media (max-width: 700px) { .side { align-items: stretch; } .bests { grid-template-columns: repeat(2, auto); } }
-.zones { margin-bottom: 16px; }
-.zones-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.zones-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-@media (max-width: 800px) { .zones-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
-.zone { border-radius: 8px; padding: 8px 10px; border: 1px solid var(--ring); border-top: 4px solid var(--zc); }
-.zone .zt { font-size: 12px; color: var(--ink2); }
-.zone .zt b { color: var(--ink); margin-right: 4px; }
-.zone .zb { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.zone .zp { font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+header > div:first-child { flex: 1 1 520px; min-width: 0; }
+.zones { margin-top: 14px; max-width: 760px; }
+.zones-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 700px) { .zones-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.zone { border-radius: 6px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--ring); border-left: 4px solid var(--zc);
+  font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.zone .zt { color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zone .zt b { color: var(--zc); margin-right: 4px; }
+.zone .zb { font-weight: 650; font-size: 13px; }
+.zone .zp { color: var(--ink2); }
+.zones-sub { color: var(--ink2); font-size: 11px; margin-top: 4px; }
 .plan { margin-bottom: 16px; }
 .plan-days { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 1000px) { .plan-days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
@@ -149,6 +151,10 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
         <a href="#overview" data-view="overview">Overview</a>
         <a href="#activities" data-view="activities">Activities</a>
       </nav>
+      <section class="zones" id="zones-card" aria-label="Heart-rate zones">
+        <div class="zones-row" id="zones"></div>
+        <div class="zones-sub" id="zones-sub"></div>
+      </section>
     </div>
     <div class="side">
       <a class="athlete" id="athlete" hidden target="_blank" rel="noopener"></a>
@@ -165,10 +171,6 @@ footer { color: var(--ink2); font-size: 12px; margin-top: 20px; }
 
   <div class="card demo" id="demo" hidden><b>Demo data.</b> These numbers are synthetic. Log in with <code>.venv/bin/mifit login</code>, then run <code>refresh.py</code> to load your own.</div>
   <div class="view" id="view-overview">
-  <section class="card zones" id="zones-card">
-    <div class="zones-head"><h2>Your heart-rate zones</h2><div class="sub" id="zones-sub"></div></div>
-    <div class="zones-row" id="zones"></div>
-  </section>
   <section class="tiles" id="tiles"></section>
 
   <section class="card avg">
@@ -450,17 +452,17 @@ function renderActivities() {
     : '<p class="empty">No activities for the selected filters</p>';
 }
 
-// Zones form an ordered scale: one hue, light -> dark (ordinal blue ramp)
-const ZONE_COLORS = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"];
+// Zone colours: Z1 grey, Z2 green, Z3 yellow, Z4 orange, Z5 red (zone names are always shown too)
+const ZONE_COLORS = ["#9c9c9c", "#0aac23", "#f2a600", "#f47230", "#ec4647"];
 
 function renderZones() {
   const Z = DATA.zones;
   if (!Z) { $("#zones-card").hidden = true; return; }
-  $("#zones-sub").textContent = `Heart-rate reserve method · max ${Z.hr_max} bpm, resting ${Math.round(Z.hr_rest)} bpm` +
-    (Z.has_pace ? ` · paces estimated from your last ${Z.runs_used} runs` : " · not enough runs with heart rate to estimate paces");
+  $("#zones-sub").textContent = `Heart-rate zones · max ${Z.hr_max}, resting ${Math.round(Z.hr_rest)} bpm` +
+    (Z.has_pace ? ` · paces from your last ${Z.runs_used} runs` : " · not enough runs with heart rate for paces");
   $("#zones").innerHTML = Z.zones.map((z, i) => `<div class="zone" style="--zc:${ZONE_COLORS[i]}">
     <div class="zt"><b>${z.zone}</b>${z.name}</div>
-    <div class="zb">${z.bpm[0]}–${z.bpm[1]} <span class="unit">bpm</span></div>
+    <div class="zb">${z.bpm[0]}–${z.bpm[1]} bpm</div>
     <div class="zp">${z.pace[0] && z.pace[1] ? `${z.pace[1]}–${z.pace[0]} /km${z.extrapolated ? ' <span title="Outside the heart-rate range of your recent runs, so less certain">≈</span>' : ""}` : "–"}</div></div>`).join("");
 }
 
@@ -484,6 +486,7 @@ function renderPlan() {
 }
 
 function renderHeader() {
+  renderZones();
   const A = DATA.athlete || {};
   if (A.url) {
     const a = $("#athlete"); a.href = A.url; a.hidden = false;
@@ -596,7 +599,7 @@ function renderOverview() {
     table: { cols: ["Date", "Steps", "Active min"], rows: S.map(d => [d.date, d.steps, d.active_min]) },
   });
 
-  renderZones(); renderPlan();
+  renderPlan();
 }
 
 document.querySelectorAll(".range button").forEach(b => b.addEventListener("click", () => {

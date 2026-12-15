@@ -1,0 +1,9 @@
+<dialog id="act-dialog" aria-labelledby="ad-title">
+  <button class="ad-nav prev" aria-label="Previous activity" onclick="adPage(-1)">‹</button>
+  <div class="ad-panel">
+    <div class="ad-head"><div id="ad-title"></div><button class="ad-close" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
+    <div id="ad-body"></div>
+  </div>
+  <button class="ad-nav next" aria-label="Next activity" onclick="adPage(1)">›</button>
+  <div class="ad-count" id="ad-count" aria-live="polite"></div>
+</dialog>

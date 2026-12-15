@@ -64,6 +64,20 @@ jobs:
           mkdir -p ~/.mifit
           printf '%s' "$MIFIT_SESSION" > ~/.mifit/session.json
 
+      # Optional: athlete.json (Strava link, personal bests, races, gym plan) from a secret.
+      # Without it the dashboard is built with no athlete config.
+      - name: Write athlete config
+        env:
+          ATHLETE_JSON: ${{ secrets.ATHLETE_JSON }}
+        run: |
+          if [ -z "$ATHLETE_JSON" ]; then
+            echo "::warning::Secret ATHLETE_JSON is not set; building without athlete.json"
+            exit 0
+          fi
+          printf '%s' "$ATHLETE_JSON" > athlete.json
+          python3 -c 'import json; json.load(open("athlete.json"))' \
+            || { echo "::error::Secret ATHLETE_JSON is not valid JSON"; exit 1; }
+
       - name: Refresh data and build dashboard
         env:
           DAYS: ${{ inputs.days }}

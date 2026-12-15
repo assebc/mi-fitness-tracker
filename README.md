@@ -54,7 +54,15 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
    - `ACTIVITY_CODES`: how Xiaomi sport codes map to activity types (see below).
    - `ESTIMATE_KMH`: typical km/h per activity for estimated distances, e.g. `padel:2.5,football:5,tennis:3`.
    - `PLAN`: your weekly running sessions, e.g. `tue:easy,thu:intervals,sun:long` (sessions: easy, intervals, tempo, long).
-7. **Edit `athlete.json`** with your Strava profile link and personal bests (or remove them).
+7. **Create your athlete config** (optional): copy `athlete.example.json` to `athlete.json`
+   and fill in your Strava profile link, personal bests, gym plan, races and objectives.
+   `athlete.json` is git-ignored; upload it as a secret so the workflow can use it:
+   ```sh
+   cp athlete.example.json athlete.json   # then edit it
+   gh secret set ATHLETE_JSON < athlete.json
+   ```
+   Re-run the `gh secret set` command whenever you change it. Without the secret the
+   dashboard is built with no Strava link, entered bests, races or plan.
 
 > **Your dashboard is public.** GitHub Pages sites on free plans are public, so anyone
 > with the link can see your health data and running schedule. If you don't want
@@ -69,6 +77,32 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
 .venv/bin/python refresh.py --offline   # rebuild the dashboard from ./data only
 .venv/bin/python refresh.py --demo      # synthetic data, no login needed
 ```
+
+## Project layout
+
+```
+refresh.py                 entry point (CLI)
+tracker/
+  core.py                  settings, paths, data cache, athlete.json, shared helpers
+  sync.py                  fetching from Mi Fitness (mifit), per-run detail, region detection
+  demo.py                  synthetic demo data
+  training.py              race and session helpers shared by Overview and Calendar
+  build.py                 runs the analysis and assembles dashboard.html
+  pages/
+    header.py              Strava profile, personal bests, heart-rate zones (every page)
+    overview.py            daily series, weekly totals, this week's plan, suggestions
+    activities.py          activities, runs, training load, per-activity detail
+    calendar.py            periodised training plan toward races and objectives
+web/
+  index.html               page shell: includes the partials and pages, links CSS and JS
+  partials/                header.html, activity-dialog.html (shared by every page)
+  pages/                   overview.html, activities.html, calendar.html
+  css/style.css
+  js/                      core.js, charts.js, header.js, one file per page, main.js
+```
+
+`build.py` inlines `web/` (each `<!-- @include path -->`, the stylesheet and the scripts, in
+order) and the data into `dashboard.html`, so the output is still one self-contained file.
 
 ## What's on the dashboard
 

@@ -13,3 +13,6 @@ session.json
 
 # Pages build output
 _site/
+
+# Personal athlete config: kept out of git, supplied to Actions via the ATHLETE_JSON secret
+athlete.json

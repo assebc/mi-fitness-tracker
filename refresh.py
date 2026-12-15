@@ -385,7 +385,8 @@ def personal_bests(runs) -> list[dict]:
     """Entered times from athlete.json win; otherwise the fastest run of about that distance.
 
     Mi Fitness stores whole workouts only (no best splits), so a mark is detected when a run
-    is within -2%/+6% of the distance; its time is scaled to the exact distance.
+    is within -4%/+6% of the distance (GPS often measures races short); its time is scaled
+    to the exact distance.
     """
     entered = _athlete_config().get("personal_bests") or {}
     out = []
@@ -397,7 +398,7 @@ def personal_bests(runs) -> list[dict]:
         best = None
         if km:
             for r in runs:
-                if km * 0.98 <= r["km"] <= km * 1.06:
+                if km * 0.96 <= r["km"] <= km * 1.06:
                     t = r["min"] * 60 * km / r["km"]
                     if best is None or t < best[0]:
                         best = (t, r["date"])

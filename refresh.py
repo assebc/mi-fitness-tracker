@@ -500,6 +500,7 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
     gym_plan = {WEEKDAYS.index(k.strip().lower()[:3]): v for k, v in (_athlete_config().get("gym_plan") or {}).items()
                 if k.strip().lower()[:3] in WEEKDAYS and v}
     strength_days = {a["date"] for a in activities if a["type"] == "hybrid"}
+    sport_logged = {(a["date"], a["type"]) for a in activities}
 
     days = []
     for wd in range(7):
@@ -507,6 +508,8 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
         session = next((k for d, k in PLAN if d == wd), None)
         item = {"date": ds, "weekday": WEEKDAYS[wd], "session": session, "sport": sport_days.get(wd),
                 "done_km": round(run_by_day.get(ds, 0), 2) or None}
+        if item["sport"]:
+            item["sport_done"] = (ds, item["sport"]) in sport_logged
         if wd in gym_plan:
             item["gym"] = gym_plan[wd]
             item["gym_done"] = ds in strength_days
@@ -520,9 +523,6 @@ def weekly_plan(weeks, runs, activities, zone_info, fatigued) -> dict:
                 session = item["session"] = "easy"
             item["km"] = round(km, 1)
             item["detail"] = describe(session, km)
-            if item["sport"] and session in ("intervals", "tempo", "long"):
-                item["note"] = (f"You usually play {item['sport']} this day: do the run in the morning "
-                                f"or swap it with an easy day.")
             if ds < today.isoformat():
                 item["status"] = "done" if (item["done_km"] or 0) >= 0.6 * km else "missed"
             else:

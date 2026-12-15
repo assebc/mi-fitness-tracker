@@ -476,10 +476,10 @@ function renderPlan() {
   const status = { done: "✓ Done", missed: "Missed", today: "Today", planned: "" };
   $("#plan").innerHTML = P.days.map(d => {
     const head = `<div class="pd"><span>${names[d.weekday]} ${fmtDate(d.date)}</span>${d.status && status[d.status] ? `<span class="st ${d.status}">${status[d.status]}</span>` : ""}</div>`;
-    const sport = d.sport ? `<div class="px">${T(d.sport).icon} Usual ${T(d.sport).label.toLowerCase()}</div>` : "";
+    const sport = d.sport ? `<div class="pg">${icon(d.sport, true)}<span><b>${T(d.sport).label}</b>${d.sport_done ? ' <span class="st done">✓</span>' : ""}</span></div>` : "";
     const gym = d.gym ? `<div class="pg">${icon("hybrid", true)}<span><b>Gym</b> ${d.gym}${d.gym_done ? ' <span class="st done">✓</span>' : ""}</span></div>` : "";
     const today = d.date === ymd(new Date()) ? " today" : "";
-    if (!d.session) return `<li class="${d.gym || d.sport ? "" : "rest"}${today}">${head}<div class="ps">${d.sport ? T(d.sport).label : d.gym ? "Gym day" : "Rest"}</div>${gym}${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}</li>`;
+    if (!d.session) return `<li class="${d.gym || d.sport ? "" : "rest"}${today}">${head}<div class="ps">${d.gym || d.sport ? "No run" : "Rest"}</div>${sport}${gym}${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}</li>`;
     return `<li class="${today}">${head}<div class="ps">${SESSION[d.session] || d.session}</div>
       <div class="pk">${d.km} <span class="unit">km</span></div><div class="px">${d.detail}</div>${sport}${gym}
       ${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}${d.note ? `<div class="pn">${d.note}</div>` : ""}</li>`;

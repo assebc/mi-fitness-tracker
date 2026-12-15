@@ -110,6 +110,44 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .more button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 18px;
   padding: 6px 16px; cursor: pointer; }
 .more button:hover { border-color: var(--s1); }
+/* Calendar page */
+.cal-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; flex-wrap: wrap; }
+.cal-nav { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.cal-nav button { font: inherit; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--ring); background: var(--surface); color: var(--ink); cursor: pointer; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink2); margin: 10px 0 4px; }
+.cal-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+.cal-legend .rk { border-radius: 3px; width: 12px; height: 12px; vertical-align: -2px; }
+.cal-year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px; margin-top: 10px; }
+@media (min-width: 900px) { .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1300px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1800px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cal-year { grid-template-columns: 1fr; } }
+.cal-m h3 { font-size: 14px; margin: 0 0 6px; font-weight: 620; display: flex; justify-content: space-between; }
+.cal-m h3 span { color: var(--ink2); font-weight: 400; font-size: 12px; }
+.cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-g .dow { font-size: 10px; color: var(--ink2); text-align: center; padding-bottom: 2px; }
+.cal-d { position: relative; height: 34px; border-radius: 6px; font-size: 11px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; color: var(--ink2); background: color-mix(in srgb, var(--surface) 60%, transparent); font-variant-numeric: tabular-nums; }
+.cal-d.on { color: var(--ink); background: var(--surface); border: 1px solid var(--ring); cursor: pointer; }
+.cal-d.on:hover { border-color: var(--s1); }
+.cal-d .dots { display: flex; gap: 2px; height: 5px; }
+.cal-d .dots i { width: 5px; height: 5px; border-radius: 50%; }
+.cal-d.today { outline: 2px solid var(--s1); outline-offset: -1px; }
+.cal-d.race { color: #fff; font-weight: 700; border: none; cursor: default; }
+.cal-d.race.A { background: #ec4647; } .cal-d.race.B { background: #f47230; } .cal-d.race.C { background: #8a8a8a; }
+.cal-d.race::after { content: "🏁"; position: absolute; top: -5px; right: -4px; font-size: 10px; }
+.cal-d.blank { background: none; }
+.races { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.races th:nth-child(2), .races td:nth-child(2) { width: 28px; text-align: center; }
+.races th { text-align: left; color: var(--ink2); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--axis); }
+.races td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--ring); vertical-align: top; }
+.races td small { display: block; color: var(--ink2); font-size: 12px; }
+.races tr.past td { opacity: .55; }
+.races .pri { display: inline-block; min-width: 22px; text-align: center; border-radius: 6px; color: #fff; font-weight: 700; font-size: 12px; padding: 2px 6px; }
+.races .pri.A { background: #ec4647; } .races .pri.B { background: #f47230; } .races .pri.C { background: #8a8a8a; }
+.races a { color: var(--s1); }
+.races-empty { color: var(--ink2); font-size: 14px; margin-top: 10px; line-height: 1.6; }
+.races-empty code { font-size: 12px; }
 .acts tr.clickable { cursor: pointer; }
 .acts tr.clickable:hover td { background: var(--hover, rgba(127,127,127,.08)); }
 dialog#act-dialog { width: min(1100px, 94vw); max-height: 92vh; border: 1px solid var(--ring); border-radius: 14px; padding: 0;
@@ -225,6 +263,7 @@ header { align-items: stretch; }
       <nav class="tabs" aria-label="Pages">
         <a href="#overview" data-view="overview">Overview</a>
         <a href="#activities" data-view="activities">Activities</a>
+        <a href="#calendar" data-view="calendar">Calendar</a>
       </nav>
       <section class="zones" id="zones-card" aria-label="Heart-rate zones">
         <div class="zones-sub" id="zones-sub"></div>
@@ -285,6 +324,22 @@ header { align-items: stretch; }
       <div class="sub">≈ marks an estimated distance (no GPS): steps × your stride, or a typical speed for the sport.</div>
       <div class="chips" id="chips" role="group" aria-label="Filter activities"></div>
       <div id="acts"></div>
+    </section>
+  </div>
+
+  <div class="view" id="view-calendar" hidden>
+    <section class="card">
+      <div class="cal-head">
+        <div><h2>Calendar</h2><div class="sub">Training days and planned races. Click a day you trained to see the activity.</div></div>
+        <div class="cal-nav"><button id="cal-prev" aria-label="Previous year">‹</button><b id="cal-year"></b><button id="cal-next" aria-label="Next year">›</button></div>
+      </div>
+      <div class="cal-legend" id="cal-legend"></div>
+      <div class="cal-year" id="cal-grid"></div>
+    </section>
+    <section class="card">
+      <h2>Races</h2>
+      <div class="sub" id="races-sub"></div>
+      <div id="races"></div>
     </section>
   </div>
 
@@ -486,14 +541,14 @@ const fmtDur = m => { const h = Math.floor(m / 60), mm = Math.round(m % 60); ret
 const SHOWN = new Set(["run", "trail", "swim", "hybrid", "padel", "football"]);  // walks & other off by default
 
 let DAYS = 90;
-const VIEWS = ["overview", "activities"];
+const VIEWS = ["overview", "activities", "calendar"];
 const view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
 function render() {
   const v = view();
   VIEWS.forEach(n => { $("#view-" + n).hidden = n !== v; });
   document.querySelectorAll(".tabs a").forEach(a => a.toggleAttribute("aria-current", false) || (a.dataset.view === v && a.setAttribute("aria-current", "page")));
   if (!DATA) return;
-  v === "activities" ? renderActivities() : renderOverview();
+  v === "activities" ? renderActivities() : v === "calendar" ? renderCalendar() : renderOverview();
 }
 
 // Local calendar date as YYYY-MM-DD (toISOString would convert to UTC and can shift the day)
@@ -642,6 +697,65 @@ function openActivity(id) {
     $("#ad-route").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Route shape"><polyline points="${pts}" fill="none" stroke="${css("--s1")}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   }
 }
+
+// Calendar page: a 12-month grid of one year (opens on next year, for race planning), with dots for
+// the activities trained each day and race days coloured by priority; then the list of planned races.
+let CAL_YEAR = null;
+const RACE_ICON = { road: "🏃", trail: "⛰️", ultra: "🏔️", hyrox: "🏋️", backyard: "🔁", triathlon: "🏊", other: "🏅" };
+function renderCalendar() {
+  const races = DATA.races || [];
+  if (CAL_YEAR == null) CAL_YEAR = new Date().getFullYear() + 1;
+  const today = ymd(new Date());
+  const byDay = {};
+  for (const a of DATA.activities || []) (byDay[a.date] = byDay[a.date] || []).push(a);
+  const raceDay = Object.fromEntries(races.map(r => [r.date, r]));
+  $("#cal-year").textContent = CAL_YEAR;
+  $("#cal-prev").onclick = () => { CAL_YEAR--; renderCalendar(); };
+  $("#cal-next").onclick = () => { CAL_YEAR++; renderCalendar(); };
+  const types = [...new Set((DATA.activities || []).filter(a => a.date.startsWith(CAL_YEAR)).map(a => a.type))];
+  $("#cal-legend").innerHTML = types.map(t => `<span><i style="background:${css(T(t).color)}"></i>${T(t).label}</span>`).join("") +
+    `<span><i class="rk" style="background:#ec4647"></i>A race</span><span><i class="rk" style="background:#f47230"></i>B race</span><span><i class="rk" style="background:#8a8a8a"></i>C race</span>`;
+  const dows = ["M", "T", "W", "T", "F", "S", "S"].map(d => `<div class="dow">${d}</div>`).join("");
+  let html = "";
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(CAL_YEAR, m, 1), days = new Date(CAL_YEAR, m + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    let cells = "<div class='cal-d blank'></div>".repeat(lead), n = 0, km = 0;
+    for (let d = 1; d <= days; d++) {
+      const ds = ymd(new Date(CAL_YEAR, m, d)), acts = byDay[ds] || [], race = raceDay[ds];
+      if (acts.length) { n += acts.length; km += acts.reduce((t, a) => t + (a.km || a.km_est || 0), 0); }
+      const tip = [race ? `🏁 ${race.name}${race.distance ? " · " + race.distance : ""}` : "", ...acts.map(a => `${T(a.type).label} ${a.time}${a.km ? " · " + a.km.toFixed(1) + " km" : ""} · ${fmtDur(a.min)}`)].filter(Boolean).join("\n");
+      const cls = ["cal-d", acts.length && "on", race && "race " + race.priority, ds === today && "today"].filter(Boolean).join(" ");
+      const dots = acts.length ? `<span class="dots">${[...new Set(acts.map(a => a.type))].slice(0, 3).map(t => `<i style="background:${race ? "#fff" : css(T(t).color)}"></i>`).join("")}</span>` : "";
+      cells += `<div class="${cls}" data-day="${ds}"${tip ? ` title="${tip.replace(/"/g, "&quot;")}"` : ""}>${d}${dots}</div>`;
+    }
+    html += `<div class="cal-m"><h3>${first.toLocaleDateString(undefined, { month: "long" })}<span>${n ? `${n} · ${Math.round(km)} km` : ""}</span></h3><div class="cal-g">${dows}${cells}</div></div>`;
+  }
+  $("#cal-grid").innerHTML = html;
+  $("#cal-grid").querySelectorAll(".cal-d.on").forEach(c => c.onclick = () => {
+    const acts = byDay[c.dataset.day] || [];
+    const best = acts.slice().sort((x, y) => (DATA.details?.[y.id] ? 1 : 0) - (DATA.details?.[x.id] ? 1 : 0) || y.min - x.min)[0];
+    if (best) openActivity(best.id);
+  });
+
+  // race list
+  const upcoming = races.filter(r => r.date >= today);
+  const days = r => Math.round((new Date(r.date + "T00:00") - new Date(today + "T00:00")) / 864e5);
+  $("#races-sub").textContent = races.length
+    ? `${upcoming.length} upcoming${upcoming.length ? ` · next: ${upcoming[0].name} in ${days(upcoming[0])} days` : ""}`
+    : "No races planned yet";
+  $("#races").innerHTML = races.length ? `<table class="races"><thead><tr><th>Date</th><th></th><th>Race</th><th>Distance</th><th>Goal</th><th>Countdown</th><th>Priority</th></tr></thead><tbody>${
+    races.map(r => { const dd = days(r), wk = Math.floor(dd / 7);
+      return `<tr class="${dd < 0 ? "past" : ""}"><td>${new Date(r.date + "T00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</td>
+      <td>${RACE_ICON[r.type] || "🏅"}</td>
+      <td><b>${r.url ? `<a href="${encodeURI(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}</b>${r.location ? `<small>${esc(r.location)}</small>` : ""}</td>
+      <td>${r.distance ? esc(String(r.distance)) : "–"}<small>${r.type}</small></td><td>${r.goal ? esc(String(r.goal)) : "–"}</td>
+      <td>${dd < 0 ? "done" : dd === 0 ? "<b>today</b>" : `${dd} days<small>${wk} weeks</small>`}</td>
+      <td><span class="pri ${r.priority}">${r.priority}</span></td></tr>`; }).join("")}</tbody></table>`
+    : `<p class="races-empty">Add your races to <code>athlete.json</code> under <code>"races"</code>, for example:<br>
+       <code>{"date": "2027-04-25", "name": "Porto Half Marathon", "distance": "21.1 km", "type": "road", "location": "Porto", "goal": "1:45:00", "priority": "A"}</code></p>`;
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // Zone colours: Z1 grey, Z2 green, Z3 yellow, Z4 orange, Z5 red (zone names are always shown too)
 const ZONE_COLORS = ["#9c9c9c", "#0aac23", "#f2a600", "#f47230", "#ec4647"];

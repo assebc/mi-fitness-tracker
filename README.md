@@ -106,6 +106,12 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
   the workout has steps, otherwise a typical speed for the sport (`ESTIMATE_KMH`, default
   `padel:2.5,football:5` km/h; add any sport you map in `ACTIVITY_CODES`)
 
+**Calendar**
+- A full year (opens on next year; ‹ › to change) with a dot per activity type on each day
+  you trained (click to open the activity) and race days coloured by priority
+- Your planned races from `athlete.json` (`"races"`): date, name, distance, type, location,
+  goal, link and priority (A = main goal, B, C = training race), with a countdown
+
 **Training suggestions**, based on:
   - recovery: resting HR vs your baseline and recent sleep
   - load balance: the acute:chronic ratio of heart-rate-weighted load (TRIMP)

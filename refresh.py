@@ -477,7 +477,7 @@ def analyse() -> dict:
             "demo": DEMO_MARKER.exists(),
             "rhr_baseline": rhr_base, "series": series, "runs": runs, "weeks": week_list,
             "activities": activities, "zones": zone_info, "plan": plan,
-            "athlete": athlete_info(), "bests": personal_bests(runs),
+            "athlete": athlete_info(), "bests": personal_bests(runs), "races": races(),
             "suggestions": suggestions, "details": activity_details(activities, zone_info)}
 
 
@@ -513,6 +513,26 @@ def _athlete_config() -> dict:
         return json.loads(ATHLETE.read_text())
     except (OSError, ValueError):
         return {}
+
+
+RACE_TYPES = {"road", "trail", "ultra", "hyrox", "backyard", "triathlon", "other"}
+
+
+def races() -> list[dict]:
+    """Planned races from athlete.json "races", sorted by date. Rows without a valid date are skipped."""
+    out = []
+    for r in _athlete_config().get("races") or []:
+        try:
+            d = date.fromisoformat(str(r.get("date", ""))[:10])
+        except ValueError:
+            print(f"  race skipped (date must be YYYY-MM-DD): {r.get('name')!r}")
+            continue
+        kind = str(r.get("type") or "road").lower()
+        out.append({"date": d.isoformat(), "name": str(r.get("name") or "Race"),
+                    "distance": r.get("distance"), "type": kind if kind in RACE_TYPES else "other",
+                    "location": r.get("location"), "goal": r.get("goal"), "url": r.get("url"),
+                    "priority": str(r.get("priority") or "B").upper()[:1]})
+    return sorted(out, key=lambda r: r["date"])
 
 
 def athlete_info() -> dict:

@@ -110,7 +110,6 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .bests dt { color: var(--ink2); font-size: 11px; }
 .bests dd { margin: 0; font-weight: 620; font-variant-numeric: tabular-nums; }
 .bests dd.none { color: var(--ink2); font-weight: 400; }
-.bests dd small { color: var(--ink2); font-weight: 400; font-size: 10px; margin-left: 2px; }
 @media (max-width: 700px) { .side { align-items: stretch; } .bests { grid-template-columns: repeat(2, auto); } }
 .zones { margin-bottom: 16px; }
 .zones-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
@@ -489,7 +488,7 @@ function renderHeader() {
   const B = DATA.bests || [];
   if (B.length) {
     const b = $("#bests"); b.hidden = false;
-    b.innerHTML = B.map(x => `<div><dt>${x.label}</dt><dd class="${x.time ? "" : "none"}" title="${x.source === "auto" ? "Detected from a Mi Fitness run" + (x.date ? " on " + x.date : "") : x.time ? "Entered in athlete.json" : "Add it in athlete.json"}">${x.time || "–"}${x.source === "auto" ? "<small>auto</small>" : ""}</dd></div>`).join("");
+    b.innerHTML = B.map(x => `<div><dt>${x.label}</dt><dd class="${x.time ? "" : "none"}" title="${x.source === "auto" ? "Detected from a Mi Fitness run" + (x.date ? " on " + x.date : "") : x.time ? "Entered in athlete.json" : "Add it in athlete.json"}">${x.time || "–"}</dd></div>`).join("");
   }
 }
 

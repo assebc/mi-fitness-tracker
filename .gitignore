@@ -1,0 +1,15 @@
+# Local environment
+.venv/
+__pycache__/
+
+# Personal health data and the generated dashboard: never commit
+data/
+dashboard.html
+
+# mifit session (lives in ~/.mifit by default; guard against stray copies)
+.mifit/
+session.json
+*.session.json
+
+# Pages build output
+_site/

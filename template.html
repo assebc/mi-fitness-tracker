@@ -110,6 +110,37 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .more button { font: inherit; font-weight: 600; color: var(--ink); background: var(--surface); border: 1px solid var(--ring); border-radius: 18px;
   padding: 6px 16px; cursor: pointer; }
 .more button:hover { border-color: var(--s1); }
+.acts tr.clickable { cursor: pointer; }
+.acts tr.clickable:hover td { background: var(--hover, rgba(127,127,127,.08)); }
+dialog#act-dialog { width: min(1100px, 94vw); max-height: 92vh; border: 1px solid var(--ring); border-radius: 14px; padding: 0;
+  background: var(--page); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+dialog#act-dialog::backdrop { background: rgba(0,0,0,.55); }
+.ad-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 18px; background: var(--page); border-bottom: 1px solid var(--ring); }
+.ad-head .t { display: flex; align-items: center; gap: 12px; }
+.ad-head .t b { font-size: 17px; display: block; }
+.ad-head .t span { color: var(--ink2); font-size: 13px; }
+.ad-close { font: inherit; font-size: 16px; background: none; border: 1px solid var(--ring); color: var(--ink); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; }
+#ad-body { padding: 16px 18px 20px; display: grid; gap: 14px; }
+.ad-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.ad-stats > div { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; }
+.ad-stats .l { color: var(--ink2); font-size: 12px; }
+.ad-stats .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ad-stats .v small { font-size: 12px; color: var(--ink2); font-weight: 400; }
+.zbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; margin: 8px 0 6px; }
+.zbar i { display: block; height: 100%; }
+.zleg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.zleg b { color: var(--ink); font-weight: 600; }
+.zleg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.ad-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 14px; }
+.splits { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+.splits th { color: var(--ink2); font-weight: 500; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--axis); }
+.splits td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--ring); }
+.splits th:first-child, .splits td:first-child { text-align: left; width: 48px; }
+.splits td.bar { width: 45%; text-align: left; }
+.splits td.bar i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.splits tr.fast td.bar i { background: var(--s3, #0aac23); }
+.ad-note { color: var(--ink2); font-size: 13px; }
 .acts td.what .w { display: flex; align-items: center; gap: 10px; }
 .acts td.what b { font-weight: 600; }
 .acts td.what span { color: var(--ink2); font-size: 12px; display: block; }
@@ -258,6 +289,10 @@ header { align-items: stretch; }
   </div>
 
 </main>
+<dialog id="act-dialog" aria-labelledby="ad-title">
+  <div class="ad-head"><div id="ad-title"></div><button class="ad-close" aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
+  <div id="ad-body"></div>
+</dialog>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -320,7 +355,7 @@ function chart(container, opts) {
   // x labels: ~6 evenly spaced
   const every = Math.max(1, Math.ceil(n / 6));
   for (let i = 0; i < n; i += every)
-    el("text", { x: xc(i), y: H - 6, "text-anchor": "middle", class: "tick" }, svg).textContent = fmtDate(opts.x[i]);
+    el("text", { x: xc(i), y: H - 6, "text-anchor": "middle", class: "tick" }, svg).textContent = (opts.xFmt || fmtDate)(opts.x[i]);
 
   if (opts.ref) {
     el("line", { x1: m.l, x2: W - m.r, y1: y(opts.ref.value), y2: y(opts.ref.value), stroke: css("--ink2"), "stroke-dasharray": "4 4", "stroke-width": 1 }, svg);
@@ -526,7 +561,7 @@ function renderActivityList() {
   const pace = a => !a.km ? "–" : a.type === "swim" ? `${fmtPace(a.min * 60 / (a.km * 10))}/100m` : (a.type === "run" || a.type === "trail" || a.type === "walk") ? `${fmtPace(a.min * 60 / a.km)}/km` : "–";
   const months = [];
   for (let i = 0; i < MONTHS_SHOWN; i++) months.push(monthsBack(i));
-  const row = a => `<tr><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
+  const row = a => `<tr class="clickable" data-id="${a.id}" tabindex="0" title="Show details"><td class="what"><div class="w">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${fmtDate(a.date)} · ${a.time}</span></div></div></td>
       <td>${a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(2) + " km") : a.km_est ? `<span title="Estimated: no GPS for this session">≈${a.km_est.toFixed(1)} km</span>` : "–"}</td><td>${fmtDur(a.min)}</td><td>${pace(a)}</td>
       <td>${a.hr ?? "–"}</td><td>${a.kcal ?? "–"}</td><td>${a.load}</td></tr>`;
   const body = months.map(m => {
@@ -539,6 +574,73 @@ function renderActivityList() {
     <div class="more">${older ? `<button id="more-btn" aria-label="Show ${monthLabel(monthsBack(MONTHS_SHOWN))}">＋ Show ${monthLabel(monthsBack(MONTHS_SHOWN))}</button>` : '<span class="sub">No older activities</span>'}</div>`;
   const btn = $("#more-btn");
   if (btn) btn.onclick = () => { MONTHS_SHOWN++; renderActivityList(); };
+  document.querySelectorAll("#acts tr.clickable").forEach(tr => {
+    tr.onclick = () => openActivity(tr.dataset.id);
+    tr.onkeydown = e => { if (e.key === "Enter") openActivity(tr.dataset.id); };
+  });
+}
+
+// Activity detail dialog: summary for every activity; splits, pace/HR curves and time in zones for
+// outdoor runs whose per-second record was read (DATA.details, keyed by the workout's start epoch).
+function openActivity(id) {
+  const a = (DATA.activities || []).find(x => x.id === id);
+  if (!a) return;
+  const d = (DATA.details || {})[id];
+  const km = a.km || a.km_est, run = ["run", "trail", "walk"].includes(a.type);
+  const pace = a.km && run ? fmtPace(a.min * 60 / a.km) : null;
+  const cad = d && d.cadence ? d.cadence : (a.steps && a.min ? Math.round(a.steps / a.min) : null);
+  const stride = a.steps && a.km ? Math.round(a.km * 100000 / a.steps) : null;
+  const st = (l, v, u = "") => v == null || v === "" ? "" : `<div><div class="l">${l}</div><div class="v">${v}${u ? ` <small>${u}</small>` : ""}</div></div>`;
+  $("#ad-title").innerHTML = `<div class="t">${icon(a.type, true)}<div><b>${T(a.type).label}</b><span>${new Date(a.date + "T00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${a.time}</span></div></div>`;
+  let html = `<div class="ad-stats">${[
+    st("Distance", a.km ? (a.type === "swim" ? Math.round(a.km * 1000) : a.km.toFixed(2)) : a.km_est ? "≈" + a.km_est.toFixed(1) : null, a.type === "swim" && a.km ? "m" : "km"),
+    st("Time", fmtDur(a.min)), st("Avg pace", pace, "/km"), st("Avg HR", a.hr, "bpm"), st("Max HR", a.max_hr, "bpm"),
+    st("Calories", a.kcal, "kcal"), st("Training load", a.load), st("Steps", a.steps ? a.steps.toLocaleString() : null),
+    st("Cadence", cad, "spm"), st("Stride", run ? stride : null, "cm"),
+  ].join("")}</div>`;
+  const Z = DATA.zones && DATA.zones.zones;
+  if (d && d.zone_s && Z) {
+    const tot = d.zone_s.reduce((x, y) => x + y, 0) || 1;
+    html += `<section class="card"><h2>Time in heart-rate zones</h2>
+      <div class="zbar">${d.zone_s.map((sec, i) => sec ? `<i style="width:${sec / tot * 100}%;background:${ZONE_COLORS[i]}" title="Z${i + 1} ${fmtDur(sec / 60)}"></i>` : "").join("")}</div>
+      <div class="zleg">${d.zone_s.map((sec, i) => `<span><i style="background:${ZONE_COLORS[i]}"></i><b>Z${i + 1}</b> ${Z[i].name} · ${fmtDur(sec / 60)} · ${Math.round(sec / tot * 100)}%</span>`).join("")}</div></section>`;
+  }
+  if (d && d.curve && d.curve.length > 3) html += `<div class="ad-two"><section class="card chart" id="ad-pace"><h2>Pace</h2><div class="sub">min/km over distance (400 m rolling)</div></section>
+    <section class="card chart" id="ad-hr"><h2>Heart rate</h2><div class="sub">bpm over distance</div></section></div>`;
+  if (d && d.splits && d.splits.length) {
+    const full = d.splits.filter(x => !x.partial), best = Math.min(...full.map(x => x.sec)), worst = Math.max(...d.splits.map(x => x.sec / Math.max(.1, x.partial ? x.km % 1 : 1)));
+    html += `<section class="card"><h2>Splits</h2><div class="sub">per km${full.length ? ` · fastest ${fmtPace(best)}/km` : ""}</div>
+      <table class="splits"><thead><tr><th>Km</th><th></th><th>Pace</th><th>Avg HR</th><th>Cadence</th></tr></thead><tbody>${
+      d.splits.map(x => { const len = x.partial ? (x.km % 1) || 1 : 1, p = x.sec / len;
+        return `<tr class="${!x.partial && x.sec === best ? "fast" : ""}"><td>${x.partial ? x.km.toFixed(2) : x.km}</td>
+        <td class="bar"><i style="width:${Math.max(4, best / p * 100)}%"></i></td><td>${fmtPace(p)}</td><td>${x.hr ?? "–"}</td><td>${x.cad ?? "–"}</td></tr>`; }).join("")}</tbody></table></section>`;
+  }
+  if (d && d.route && d.route.length > 2) html += `<section class="card"><h2>Route</h2><div id="ad-route"></div></section>`;
+  if (!d) html += `<p class="ad-note">${["run", "trail"].includes(a.type) && a.km
+      ? "Splits, heart-rate curve and zones appear once this run's per-second record has been read (up to 30 runs per refresh)."
+      : "Splits and heart-rate curves are only available for outdoor runs: Mi Fitness doesn't provide a readable per-second record for this activity."}</p>`;
+  $("#ad-body").innerHTML = html;
+  const dlg = $("#act-dialog");
+  if (!dlg.open) dlg.showModal();
+  if (d && d.curve && d.curve.length > 3) {
+    const C = d.curve, xk = v => v.toFixed(1) + " km";
+    chart($("#ad-pace"), { height: 180, x: C.map(c => c[0]), xFmt: xk, invert: true, zero: false, yFmt: fmtPace, tickSteps: [15, 30, 60, 120, 300],
+      series: [{ values: C.map(c => c[1]), color: "--s1", kind: "line" }],
+      tip: i => `<b>${xk(C[i][0])}</b><br>${fmtPace(C[i][1])}/km`,
+      table: { cols: ["Km", "Pace (s/km)"], rows: C.map(c => [c[0], c[1]]) } });
+    chart($("#ad-hr"), { height: 180, x: C.map(c => c[0]), xFmt: xk, zero: false,
+      series: [{ values: C.map(c => c[2]), color: "--s4", kind: "line" }],
+      tip: i => `<b>${xk(C[i][0])}</b><br>${C[i][2] ?? "–"} bpm`,
+      table: { cols: ["Km", "HR"], rows: C.map(c => [c[0], c[2]]) } });
+  }
+  if (d && d.route && d.route.length > 2) {
+    const R = d.route, la = R.map(p => p[0]), lo = R.map(p => p[1]);
+    const kx = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180);
+    const x0 = Math.min(...lo), y1 = Math.max(...la), w = (Math.max(...lo) - x0) * kx || 1e-6, h = (y1 - Math.min(...la)) || 1e-6;
+    const W = Math.min(1000, $("#ad-route").clientWidth || 600), H = Math.min(360, W * h / w), sc = Math.min((W - 20) / w, (H - 20) / h);
+    const pts = R.map(p => `${(10 + (p[1] - x0) * kx * sc).toFixed(1)},${(10 + (y1 - p[0]) * sc).toFixed(1)}`).join(" ");
+    $("#ad-route").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Route shape"><polyline points="${pts}" fill="none" stroke="${css("--s1")}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
 }
 
 // Zone colours: Z1 grey, Z2 green, Z3 yellow, Z4 orange, Z5 red (zone names are always shown too)

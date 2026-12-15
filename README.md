@@ -97,7 +97,11 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
 - Sessions, time and distance per activity type: run, trail run, swim, hybrid, padel,
   football and walk
 - Weekly training time stacked by activity
-- Recent activities with an icon per type, filterable by type
+- Recent activities by month (current month first, "+" loads the month before), with an
+  icon per type, filterable by type. Click a sport card to highlight it in the weekly chart.
+- Click an activity for its detail: distance, time, pace, HR, calories, load, steps, cadence
+  and stride; for outdoor runs also time in each HR zone, pace and heart-rate curves and
+  per-km splits (pace, HR, cadence)
 - Estimated distance (marked ≈) for sessions without GPS: steps × your walking stride when
   the workout has steps, otherwise a typical speed for the sport (`ESTIMATE_KMH`, default
   `padel:2.5,football:5` km/h; add any sport you map in `ACTIVITY_CODES`)
@@ -132,4 +136,13 @@ The suggestions are heuristics, not medical advice.
   `run:1,3;trail:5;swim:9;hybrid:7,8,309;padel:609;football:600;walk:2`. Your codes may
   differ, so check yours and set `ACTIVITY_CODES` (environment or repo variable) in the same
   format. `run` and `trail` count towards the running stats; unmapped codes show as "Other".
+- **Per-second run detail:** read from the workout's record file. mifit 0.4.0 doesn't enable
+  record format version 5 (what many Xiaomi watches write), so `refresh.py` registers that
+  layout at runtime (`_enable_record_v5`): a 17-byte segment header and mifit's own v5 point
+  fields, checked against the watch's totals. Each run costs up to 3 requests, so at most
+  `DETAIL_BACKFILL` (default 30) new runs are read per refresh; older runs fill in over the
+  next refreshes.
+- **Routes are off by default.** The GPS route is cached locally but only shown if you set
+  `"show_routes": true` in `athlete.json`. On a public page a route map shows where you live
+  and train.
 - mifit is unofficial and can break when Xiaomi changes its cloud.

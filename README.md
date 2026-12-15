@@ -111,6 +111,13 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
   you trained (click to open the activity) and race days coloured by priority
 - Your planned races from `athlete.json` (`"races"`): date, name, distance, type, location,
   goal, link and priority (A = main goal, B, C = training race), with a countdown
+- **Training plan** on future days, rebuilt on every refresh from your races, objectives and
+  recent training: base → build → peak → taper → race week toward each A race (or the next B
+  race), recovery after long races, volume +8 %/week at most with every 4th week lighter, the
+  long run growing toward a peak suited to the race, and session caps that fit your run days
+  (`PLAN`). B races get a lighter week; C races are run as training. Add `"objectives"` in
+  `athlete.json` (e.g. `{"by": "2027-03-01", "weekly_km": 40}` or `"long_run_km": 25`) for goals
+  without a race. Click a planned day for what to do.
 
 **Training suggestions**, based on:
   - recovery: resting HR vs your baseline and recent sleep

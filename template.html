@@ -141,7 +141,7 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-split.fit #races { flex: 1; min-height: 0; overflow-y: auto; }
 @media (min-width: 900px) { .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1300px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 2000px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1700px) { .cal-year { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cal-year { grid-template-columns: 1fr; } }
 .cal-m h3 { font-size: 14px; margin: 0 0 6px; font-weight: 620; display: flex; justify-content: space-between; }
 .cal-m h3 span { color: var(--ink2); font-weight: 400; font-size: 12px; }
@@ -155,9 +155,19 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .cal-d .dots i { width: 5px; height: 5px; border-radius: 50%; }
 .cal-d.today { outline: 2px solid var(--s1); outline-offset: -1px; }
 .cal-d.race { color: #fff; font-weight: 700; border: none; cursor: default; }
+.cal-d.race .pkm { color: #fff; }
 .cal-d.race.A { background: #ec4647; } .cal-d.race.B { background: #f47230; } .cal-d.race.C { background: #8a8a8a; }
 .cal-d.race::after { content: "🏁"; position: absolute; top: -5px; right: -4px; font-size: 10px; }
 .cal-d.blank { background: none; }
+/* planned (future) sessions: dashed outline, km in the session colour */
+.cal-d.plan { color: var(--ink); border: 1px dashed var(--pc, var(--axis)); cursor: pointer; background: color-mix(in srgb, var(--pc, var(--surface)) 10%, var(--surface)); }
+.cal-d.plan:hover { border-style: solid; }
+.cal-d .pkm { font-size: 10px; font-weight: 650; color: var(--pc, var(--ink2)); line-height: 1; }
+.cal-d .pkm.g { color: var(--ink2); font-weight: 500; }
+.cal-legend .pl { border-radius: 3px; width: 12px; height: 12px; vertical-align: -2px; border: 1px dashed; background: none; }
+.ad-plan { display: grid; gap: 10px; }
+.ad-plan .pg2 { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--ring); border-radius: 10px; background: var(--surface); }
+.ad-plan .phase { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 650; background: var(--surface); border: 1px solid var(--ring); }
 .races { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; font-variant-numeric: tabular-nums; }
 .races th:nth-child(2), .races td:nth-child(2) { width: 28px; text-align: center; }
 .races th { text-align: left; color: var(--ink2); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--axis); }
@@ -363,7 +373,7 @@ header { align-items: stretch; }
   <div class="view cal-split" id="view-calendar" hidden>
     <section class="card">
       <div class="cal-head">
-        <div><h2>Calendar</h2><div class="sub">Training days and planned races. Click a day you trained to see the activity.</div></div>
+        <div><h2>Calendar</h2><div class="sub" id="cal-sub">Training days, planned sessions and races. Click a day for details.</div></div>
         <div class="cal-nav"><button id="cal-prev" aria-label="Previous year">‹</button><b id="cal-year"></b><button id="cal-next" aria-label="Next year">›</button></div>
       </div>
       <div class="cal-legend" id="cal-legend"></div>
@@ -754,8 +764,45 @@ function fitCalendar() {
   if (innerWidth < 1100) return;                 // stacked layout: let the page scroll
   const top = v.getBoundingClientRect().top + scrollY;
   const h = Math.floor(innerHeight - top - 12);
-  if (h < 420) return;                           // too short to be readable: normal scrolling
+  // Fit only if every week row can still be >= 26 px (day number + planned km); otherwise scroll normally
+  const grid = $("#cal-grid"), cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  const rows = Math.ceil(12 / cols), card = grid.closest(".card");
+  const chrome = grid.getBoundingClientRect().top - card.getBoundingClientRect().top + 16;
+  const perMonth = (h - chrome - (rows - 1) * 10) / rows;    // month = title (~22) + weekday row (~16) + 6 week rows
+  if (perMonth - 40 < 6 * 26 + 5 * 3) return;
   v.style.height = h + "px"; v.classList.add("fit");
+}
+
+// Planned sessions (DATA.training_plan.days): colour per session kind; matches the zone colours
+const PLAN_KIND = {
+  easy: { label: "Easy run", c: "#0aac23" }, strides: { label: "Easy + strides", c: "#0aac23" },
+  long: { label: "Long run", c: "#257de0" }, tempo: { label: "Tempo", c: "#f2a600" },
+  intervals: { label: "Intervals", c: "#f47230" }, race_pace: { label: "Race-pace session", c: "#f2a600" },
+  sharpen: { label: "Sharpening", c: "#f47230" }, race: { label: "Race", c: "#ec4647" },
+};
+const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper", race: "Race week", recovery: "Recovery",
+  maintain: "Maintenance", current: "This week" };
+function openPlanned(ds) {
+  const tp = DATA.training_plan || {}, p = (tp.days || []).find(d => d.date === ds);
+  if (!p) return;
+  const wk = (tp.weeks || []).filter(w => w.week <= ds).slice(-1)[0];
+  AD_LIST = []; $("#act-dialog").classList.remove("paged"); $("#ad-count").textContent = "";
+  const k = PLAN_KIND[p.session] || {};
+  $("#ad-title").innerHTML = `<div class="t"><span class="icon"><i>🗓️</i></span><div><b>Planned · ${k.label || "Rest from running"}</b><span>${new Date(ds + "T00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span></div></div>`;
+  let html = `<div class="ad-plan">`;
+  if (p.session) html += `<div class="ad-stats">
+      <div><div class="l">Session</div><div class="v" style="color:${k.c}">${k.label}</div></div>
+      ${p.km ? `<div><div class="l">${p.session === "race" ? "Race distance" : "Distance"}</div><div class="v">${p.km} <small>km</small></div></div>` : ""}
+      <div><div class="l">Phase</div><div class="v">${PHASE_LABEL[p.phase] || p.phase}</div></div>
+      ${wk && wk.run_km ? `<div><div class="l">Week's running</div><div class="v">${wk.run_km} <small>km${wk.deload ? " · lighter week" : ""}</small></div></div>` : ""}
+      ${wk && wk.goal ? `<div><div class="l">Goal race</div><div class="v" style="font-size:16px">${esc(wk.goal)}<small>${wk.weeks_to_goal ? ` · ${wk.weeks_to_goal} wk` : ""}</small></div></div>` : ""}
+    </div>`;
+  if (p.detail) html += `<section class="card"><h2>What to do</h2><p style="margin:6px 0 0">${esc(p.detail)}</p></section>`;
+  if (p.gym) html += `<div class="pg2">${icon("hybrid")}<div><b>Gym</b> · ${esc(p.gym)}</div></div>`;
+  if (p.sport) html += `<div class="pg2">${icon(p.sport)}<div><b>${T(p.sport).label}</b> · your usual session</div></div>`;
+  html += `<p class="ad-note">Generated from your races and objectives in athlete.json and your recent training; it's rebuilt on every refresh.</p></div>`;
+  $("#ad-body").innerHTML = html;
+  const dlg = $("#act-dialog"); if (!dlg.open) dlg.showModal();
 }
 
 // Calendar page: a 12-month grid of one year (opens on the current year), with dots for
@@ -769,11 +816,13 @@ function renderCalendar() {
   const byDay = {};
   for (const a of DATA.activities || []) (byDay[a.date] = byDay[a.date] || []).push(a);
   const raceDay = Object.fromEntries(races.map(r => [r.date, r]));
+  const planDay = Object.fromEntries(((DATA.training_plan || {}).days || []).map(p => [p.date, p]));
   $("#cal-year").textContent = CAL_YEAR;
   $("#cal-prev").onclick = () => { CAL_YEAR--; renderCalendar(); };
   $("#cal-next").onclick = () => { CAL_YEAR++; renderCalendar(); };
   const types = [...new Set((DATA.activities || []).filter(a => a.date.startsWith(CAL_YEAR)).map(a => a.type))];
   $("#cal-legend").innerHTML = types.map(t => `<span><i style="background:${css(T(t).color)}"></i>${T(t).label}</span>`).join("") +
+    `<span style="margin-left:8px">Planned:</span>` + ["easy", "long", "tempo", "intervals"].map(k => `<span><i class="rk pl" style="border-color:${PLAN_KIND[k].c}"></i>${PLAN_KIND[k].label}</span>`).join("") +
     `<span><i class="rk" style="background:#ec4647"></i>A race</span><span><i class="rk" style="background:#f47230"></i>B race</span><span><i class="rk" style="background:#8a8a8a"></i>C race</span>`;
   const dows = ["M", "T", "W", "T", "F", "S", "S"].map(d => `<div class="dow">${d}</div>`).join("");
   let html = "";
@@ -783,17 +832,23 @@ function renderCalendar() {
     let cells = "<div class='cal-d blank'></div>".repeat(lead), n = 0, km = 0;
     for (let d = 1; d <= days; d++) {
       const ds = ymd(new Date(CAL_YEAR, m, d)), acts = byDay[ds] || [], race = raceDay[ds];
+      const pl = ds > today && !race ? planDay[ds] : null;
       if (acts.length) { n += acts.length; km += acts.reduce((t, a) => t + (a.km || a.km_est || 0), 0); }
       const tip = [race ? `🏁 ${race.name}${race.distance ? " · " + race.distance : ""}` : "", ...acts.map(a => `${T(a.type).label} ${a.time}${a.km ? " · " + a.km.toFixed(1) + " km" : ""} · ${fmtDur(a.min)}`)].filter(Boolean).join("\n");
-      const cls = ["cal-d", acts.length && "on", race && "race " + race.priority, ds === today && "today"].filter(Boolean).join(" ");
+      const cls = ["cal-d", acts.length && "on", race && "race " + race.priority, pl && "plan", ds === today && "today"].filter(Boolean).join(" ");
+      const pk = pl && PLAN_KIND[pl.session];
+      const plTip = pl ? [pk && `Planned: ${pk.label}${pl.km ? " · " + pl.km + " km" : ""}`, pl.gym && "Gym: " + pl.gym, pl.sport && T(pl.sport).label].filter(Boolean).join("\n") : "";
       const dots = acts.length ? `<span class="dots">${[...new Set(acts.map(a => a.type))].slice(0, 3).map(t => `<i style="background:${race ? "#fff" : css(T(t).color)}"></i>`).join("")}</span>` : "";
-      cells += `<div class="${cls}" data-day="${ds}"${tip ? ` title="${tip.replace(/"/g, "&quot;")}"` : ""}>${d}${dots}</div>`;
+      const tt = [tip, plTip].filter(Boolean).join("\n");
+      const pmark = pl ? (pk ? `<span class="pkm">${pl.km ? Math.round(pl.km) + "k" : ""}</span>` : `<span class="pkm g">${pl.gym ? "gym" : ""}</span>`) : "";
+      cells += `<div class="${cls}" data-day="${ds}"${pk ? ` style="--pc:${pk.c}"` : ""}${tt ? ` title="${tt.replace(/"/g, "&quot;")}"` : ""}>${d}${dots}${pmark}</div>`;
     }
     cells += "<div class='cal-d blank'></div>".repeat(42 - lead - days);   // always 6 week rows
     html += `<div class="cal-m"><h3>${first.toLocaleDateString(undefined, { month: "long" })}<span>${n ? `${n} · ${Math.round(km)} km` : ""}</span></h3><div class="cal-g">${dows}${cells}</div></div>`;
   }
   $("#cal-grid").innerHTML = html;
   fitCalendar();
+  $("#cal-grid").querySelectorAll(".cal-d.plan").forEach(c => c.onclick = () => openPlanned(c.dataset.day));
   $("#cal-grid").querySelectorAll(".cal-d.on").forEach(c => c.onclick = () => {
     const acts = byDay[c.dataset.day] || [];
     const ids = acts.slice().sort((x, y) => x.time.localeCompare(y.time)).map(a => a.id);

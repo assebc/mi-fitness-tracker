@@ -175,7 +175,7 @@ header { align-items: stretch; }
 .zone .zb { font-weight: 650; font-size: 20px; margin-top: 2px; white-space: nowrap; }
 @media (max-width: 1500px) { .zone { padding: 10px 12px; } .zone .zb { font-size: 16px; } .zone .unit { font-size: 12px; } }
 .zone .zp { color: var(--ink2); font-size: 13px; }
-.zones-sub { color: var(--ink2); font-size: 12px; margin-top: 6px; }
+.zones-sub { color: var(--ink2); font-size: 12px; margin-bottom: 6px; }
 .plan { margin-bottom: 16px; }
 .plan-days { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 1000px) { .plan-days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
@@ -203,7 +203,7 @@ header { align-items: stretch; }
   .tile .value { font-size: 23px; }
   .zones { margin-top: 10px; }
   .zone { padding: 8px 14px; }
-  .zones-sub { margin-top: 4px; }
+  .zones-sub { margin-bottom: 4px; }
   .plan-days { margin-top: 8px; }
   .plan-days li { min-height: 0; padding: 6px 10px; }
   .plan-days .pk { font-size: 18px; }
@@ -227,8 +227,8 @@ header { align-items: stretch; }
         <a href="#activities" data-view="activities">Activities</a>
       </nav>
       <section class="zones" id="zones-card" aria-label="Heart-rate zones">
-        <div class="zones-row" id="zones"></div>
         <div class="zones-sub" id="zones-sub"></div>
+        <div class="zones-row" id="zones"></div>
       </section>
     </div>
     <div class="side">

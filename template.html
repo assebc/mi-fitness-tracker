@@ -710,13 +710,13 @@ function openActivity(id) {
   }
 }
 
-// Calendar page: a 12-month grid of one year (opens on next year, for race planning), with dots for
+// Calendar page: a 12-month grid of one year (opens on the current year), with dots for
 // the activities trained each day and race days coloured by priority; then the list of planned races.
 let CAL_YEAR = null;
 const RACE_ICON = { road: "🏃", trail: "⛰️", ultra: "🏔️", hyrox: "🏋️", backyard: "🔁", triathlon: "🏊", other: "🏅" };
 function renderCalendar() {
   const races = DATA.races || [];
-  if (CAL_YEAR == null) CAL_YEAR = new Date().getFullYear() + 1;
+  if (CAL_YEAR == null) CAL_YEAR = new Date().getFullYear();
   const today = ymd(new Date());
   const byDay = {};
   for (const a of DATA.activities || []) (byDay[a.date] = byDay[a.date] || []).push(a);

@@ -2,7 +2,9 @@ name: Refresh dashboard
 
 on:
   schedule:
-    - cron: "0 */12 * * *"   # every 12 hours (00:00 and 12:00 UTC)
+    # Off the hour: GitHub delays or drops scheduled runs at :00, its busiest minute.
+    # Every 6 hours, so one dropped run still leaves the data at most ~12 hours old.
+    - cron: "23 */6 * * *"   # 00:23, 06:23, 12:23 and 18:23 UTC
   push:
     branches: [master]        # and whenever the repo is updated
   workflow_dispatch:          # manual run from the Actions tab

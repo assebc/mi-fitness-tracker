@@ -7,10 +7,16 @@
         <a href="#activities" data-view="activities">Activities</a>
         <a href="#calendar" data-view="calendar">Calendar</a>
       </nav>
-      <section class="zones" id="zones-card" aria-label="Heart-rate zones">
-        <div class="zones-sub" id="zones-sub"></div>
-        <div class="zones-row" id="zones"></div>
-      </section>
+      <div class="head-row">
+        <section class="totals-card" id="totals-card" aria-label="Totals per year" hidden>
+          <div class="zones-sub">Totals per year</div>
+          <dl class="bests totals" id="totals"></dl>
+        </section>
+        <section class="zones" id="zones-card" aria-label="Heart-rate zones">
+          <div class="zones-sub" id="zones-sub"></div>
+          <div class="zones-row" id="zones"></div>
+        </section>
+      </div>
     </div>
     <div class="side">
       <a class="athlete" id="athlete" hidden target="_blank" rel="noopener"></a>
@@ -21,6 +27,7 @@
         <button data-days="365">1 year</button>
         <button data-days="730">2 years</button>
       </div>
+      <dl class="bests totals" id="totals-m" aria-label="Totals per year" hidden></dl>
       <dl class="bests" id="bests" hidden></dl>
     </div>
   </header>

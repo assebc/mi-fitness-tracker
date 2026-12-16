@@ -31,7 +31,7 @@ function chart(container, opts) {
     const e = document.createElement("div"); e.className = "empty"; e.textContent = "No data in this range";
     container.appendChild(e); return;
   }
-  const W = Math.max(320, container.clientWidth - 36), H = opts.height || CHART_H, m = { t: 10, r: 12, b: 24, l: 40 };
+  const W = Math.max(260, container.clientWidth - 36), H = opts.height || CHART_H, m = { t: 10, r: 12, b: 24, l: 40 };
   const pw = W - m.l - m.r, ph = H - m.t - m.b;
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (opts.ref) { lo = Math.min(lo, opts.ref.value); hi = Math.max(hi, opts.ref.value); }
@@ -106,7 +106,8 @@ function chart(container, opts) {
 
   // hover layer
   const guide = el("line", { y1: m.t, y2: m.t + ph, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden" }, svg);
-  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent" }, svg);
+  // touch-action pan-y: a horizontal finger drag scrubs the tooltip, a vertical one still scrolls the page
+  const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", style: "touch-action: pan-y" }, svg);
   const tip = document.createElement("div"); tip.className = "tip";
   container.appendChild(svg); container.appendChild(tip);
   const move = ev => {
@@ -115,11 +116,15 @@ function chart(container, opts) {
     guide.setAttribute("x1", xc(i)); guide.setAttribute("x2", xc(i)); guide.setAttribute("visibility", "visible");
     tip.innerHTML = opts.tip(i); tip.style.opacity = 1;
     const cr = container.getBoundingClientRect(), px = ev.clientX - cr.left, py = ev.clientY - cr.top;
-    tip.style.left = Math.min(px + 12, cr.width - tip.offsetWidth - 8) + "px";
-    tip.style.top = (py - tip.offsetHeight - 10) + "px";
+    tip.style.left = Math.max(4, Math.min(px + 12, cr.width - tip.offsetWidth - 8)) + "px";
+    tip.style.top = Math.max(4, py - tip.offsetHeight - (ev.pointerType === "touch" ? 36 : 10)) + "px";   // clear the finger
   };
+  const hide = () => { tip.style.opacity = 0; guide.setAttribute("visibility", "hidden"); };
+  container._hideTip = hide;
+  hit.addEventListener("pointerdown", move);   // a tap shows the tooltip on touch screens
   hit.addEventListener("pointermove", move);
-  hit.addEventListener("pointerleave", () => { tip.style.opacity = 0; guide.setAttribute("visibility", "hidden"); });
+  // Touch fires pointerleave right after lifting the finger: keep the tooltip until the next tap elsewhere
+  hit.addEventListener("pointerleave", ev => { if (ev.pointerType !== "touch") hide(); });
 
   const named = opts.series.filter(s => s.name && !s.hideLegend);
   if (named.length >= 2) {
@@ -147,12 +152,18 @@ function syncRow(card, open) {
   }
 }
 
+// A tap outside a chart hides its touch tooltip (one listener for every chart and re-render)
+document.addEventListener("pointerdown", ev => {
+  document.querySelectorAll(".chart").forEach(c => { if (c._hideTip && !c.contains(ev.target)) c._hideTip(); });
+});
+
 // Chart height: what's left of the window below the charts' row, so the overview fits one screen
 // without scrolling (clamped to 120-220 px). Recomputed on every render and resize.
 let CHART_H = 220;
 function fitCharts(gridSel) {
   const grid = $(gridSel);
   if (!grid || !grid.offsetParent) return;
+  if (innerWidth < 700) { CHART_H = 200; return; }   // phones: the page scrolls anyway, keep charts readable
   const card = grid.querySelector(".chart");
   const top = grid.getBoundingClientRect().top + scrollY;
   const head = card ? [...card.children].filter(n => n.tagName === "H2" || n.classList.contains("sub")).reduce((t, n) => t + n.offsetHeight, 0) : 40;

@@ -24,7 +24,7 @@ h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .range button { border: 0; background: none; color: var(--ink2); padding: 6px 12px; font: inherit; cursor: pointer; }
 .range button[aria-pressed="true"] { background: var(--ink); color: var(--surface); font-weight: 600; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
 .tile .label { color: var(--ink2); font-size: 12px; }
 .tile .value { font-size: 26px; font-weight: 650; margin-top: 2px; }
 .tile .unit { font-size: 13px; color: var(--ink2); font-weight: 400; margin-left: 2px; }
@@ -37,21 +37,21 @@ h2 { font-size: 15px; margin: 0 0 2px; font-weight: 620; }
 .top-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; margin-bottom: 16px; }
 .top-row .tiles { flex: 1 1 760px; margin: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .top-row .avg { flex: 1 1 400px; margin: 0; }
-.top-row .avg .avg-row { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-@media (max-width: 1800px) { .top-row .tiles { flex: 1 1 100%; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); } }
-.avg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-top: 10px; }
+.top-row .avg .avg-row { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+@media (max-width: 1800px) { .top-row .tiles { flex: 1 1 100%; grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr)); } }
+.avg-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr)); gap: 12px; margin-top: 10px; }
 .avg-row .label { color: var(--ink2); font-size: 12px; }
 .avg-row .value { font-size: 22px; font-weight: 650; }
 .avg-row .unit { font-size: 13px; color: var(--ink2); font-weight: 400; margin-left: 3px; }
 .avg-row .delta { font-size: 12px; color: var(--ink2); }
-.suggest ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+.suggest ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 10px; }
 .suggest li { display: flex; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--ring); }
 .badge { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 650; text-transform: uppercase;
   letter-spacing: .03em; height: 20px; padding: 0 7px; border-radius: 10px; color: #fff; margin-top: 1px; }
 .badge.good { background: var(--good); } .badge.info { background: var(--info); } .badge.warn { background: var(--warn); color: #0b0b0b; }
 .suggest b { display: block; font-weight: 620; }
 .suggest span.d { color: var(--ink2); font-size: 13px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; }
 @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; height: 220px; margin-top: 8px; overflow: visible; }
@@ -76,7 +76,7 @@ details table { max-height: 240px; display: block; overflow: auto; margin-top: 6
 .tabs a { color: var(--ink2); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-weight: 550; }
 .tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ring); }
 .view[hidden] { display: none; }
-.act-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
+.act-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 45%), 1fr)); gap: 12px; margin-bottom: 16px; }
 .act-tile { display: flex; gap: 12px; align-items: center; cursor: pointer; transition: opacity .12s, border-color .12s; }
 .act-tile:hover { border-color: var(--c); }
 .act-tile.selected { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
@@ -197,7 +197,7 @@ dialog#act-dialog::backdrop { background: rgba(0,0,0,.55); }
 .ad-head .t span { color: var(--ink2); font-size: 13px; }
 .ad-close { font: inherit; font-size: 16px; background: none; border: 1px solid var(--ring); color: var(--ink); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; }
 #ad-body { padding: 16px 18px 20px; display: grid; gap: 14px; }
-.ad-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.ad-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .ad-stats > div { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 10px 12px; }
 .ad-stats .l { color: var(--ink2); font-size: 12px; }
 .ad-stats .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -253,7 +253,7 @@ header { align-items: stretch; }
 .zones-sub { color: var(--ink2); font-size: 12px; margin-bottom: 6px; }
 .plan { margin-bottom: 16px; }
 .plan-days { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 1000px) { .plan-days { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@media (max-width: 1000px) { .plan-days { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .plan-days li { border: 1px solid var(--ring); border-radius: 8px; padding: 8px 10px; min-height: 92px; }
 .plan-days li.today { border-color: var(--s1); box-shadow: inset 0 0 0 1px var(--s1); }
 .plan-days li.rest { opacity: .7; }
@@ -289,3 +289,102 @@ header { align-items: stretch; }
   .chart svg { margin-top: 4px; }
   details { margin-top: 4px; }
 }
+/* Totals per year: beside the heart-rate zones under the tabs on desktop; above the best marks on phones */
+.head-row { display: flex; gap: 12px; flex: 1; margin-top: 16px; min-width: 0; }
+.head-row .zones { margin-top: 0; min-width: 0; }
+.totals-card:not([hidden]) { flex: none; display: flex; flex-direction: column; }
+.totals-card .totals { flex: 1; grid-template-columns: repeat(2, auto); align-content: center; gap: 6px 20px; text-align: left; }
+.totals dt small { font-size: 10px; }
+#totals-m { display: none; }
+@media (min-width: 1300px) { .head-row { margin-top: 10px; } }
+@media (max-width: 1100px) and (min-width: 701px) { .head-row { flex-wrap: wrap; } .totals-card:not([hidden]) { flex: 1 1 100%; }
+  .totals-card .totals { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px 16px; } }
+/* Up to tablet width the header stacks: Strava profile pinned top-right, range picker and best marks full width */
+@media (max-width: 1100px) {
+  header { position: relative; }
+  header > div:first-child { flex-basis: 100%; }
+  .side { flex: 1 1 100%; align-items: stretch; }
+  .range { display: flex; }
+  .range button { flex: 1; }
+  .athlete { position: absolute; top: 0; right: 0; }
+  header h1, #gen { padding-right: 240px; }
+  .bests { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); text-align: left; gap: 8px 12px; }
+}
+/* Phones and small tablets: full-width controls, fewer table columns, full-screen activity dialog */
+#acts { overflow-x: auto; }
+@media (max-width: 700px) {
+  main { padding: 12px 10px 28px; }
+  header { margin-bottom: 14px; }
+  h1 { font-size: 20px; }
+  .card { padding: 12px; border-radius: 10px; }
+  .tabs a { flex: 1; text-align: center; padding: 8px 6px; }
+  .range button { padding: 8px 2px; white-space: nowrap; }
+  .zones { padding-right: 0; }
+  .head-row { margin-top: 12px; }
+  .totals-card:not([hidden]) { display: none; }
+  #totals-m:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bests { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  /* Strava profile: avatar only, pinned to the top-right corner beside the title */
+  header h1, #gen { padding-right: 52px; }
+  .athlete { position: absolute; top: 0; right: 0; padding: 2px; border-radius: 50%; }
+  .athlete:has(img) > div { display: none; }   /* no photo: keep the name so the link is not empty */
+  .tile .value { font-size: 22px; }
+  .tiles, .avg-row, .act-tiles { gap: 8px; }
+  .act-tile { gap: 8px; }
+  .act-tile .value { font-size: 18px; }
+  .chart .legend { flex-wrap: wrap; gap: 4px 12px; }
+  .tip { white-space: normal; max-width: 70vw; }
+  /* Activities: keep what, distance, time and pace; HR, kcal and load are in the activity's detail view */
+  .acts th:nth-child(n+5), .acts td:nth-child(n+5) { display: none; }
+  .acts th, .acts td { padding: 7px 4px; }
+  .acts td.what .w { gap: 8px; }
+  .acts tr.month th span { display: block; margin: 2px 0 0; }
+  .cal-head .cal-nav { margin-left: auto; }
+  dialog#act-dialog { width: 100%; height: 100%; max-height: none; margin: 0; }
+  .ad-panel { height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
+  .ad-head { padding: 10px 12px; }
+  .ad-head .t b { font-size: 16px; }
+  .ad-close { width: 40px; height: 40px; flex: none; }
+  #ad-body { padding: 12px 12px 20px; }
+  .ad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ad-stats .v { font-size: 18px; }
+  /* Pager: arrows and counter float at the bottom of the screen instead of beside the panel */
+  dialog.paged #ad-body { padding-bottom: 84px; }
+  dialog.paged .ad-nav { position: fixed; top: auto; bottom: 16px; transform: none; width: 52px; height: 52px; }
+  dialog.paged .ad-nav.prev { left: 16px; } dialog.paged .ad-nav.next { right: 16px; }
+  dialog.paged .ad-count { position: fixed; bottom: 28px; }
+}
+@media (max-width: 380px) {
+  .range button { font-size: 13px; }
+}
+/* Heart-rate zones size to the width they actually get (it depends on the header layout, not just the
+   window): one row of five always; as the row narrows, units then zone names drop out (name in the tooltip). */
+.zones { container-type: inline-size; }
+.zone .zp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 860px) {
+  .zones-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .zone { padding: 8px 10px; }
+  .zone .zt { font-size: 12px; }
+  .zone .unit, .zone .u { display: none; }
+  .zone .zb { font-size: 16px; }
+  .zone .zp { font-size: 12px; }
+}
+@container (max-width: 600px) {
+  .zones-row { gap: 4px; }
+  .zone { padding: 5px 3px 5px 6px; border-left-width: 3px; border-radius: 8px; }
+  .zone .zt .zn, .zone .zp span[title] { display: none; }
+  .zone .zb { font-size: clamp(11px, 3.4cqw, 16px); margin-top: 0; }
+  .zone .zp { font-size: clamp(9.5px, 2.9cqw, 12px); letter-spacing: -.01em; }
+}
+/* Card rows never leave an empty band: they wrap as flex rows, so the items on a short last row grow to the full width */
+.tiles, .act-tiles, .avg-row, .grid, .suggest ul { display: flex; flex-wrap: wrap; }
+.tiles > * { flex: 1 1 150px; min-width: 0; }
+.act-tiles > * { flex: 1 1 190px; min-width: 0; }
+.avg-row > * { flex: 1 1 120px; min-width: 0; }
+.grid > * { flex: 1 1 min(440px, 100%); min-width: 0; }
+.suggest li { flex: 1 1 min(320px, 100%); min-width: 0; }
+@media (max-width: 1100px) { .side .bests { display: flex; flex-wrap: wrap; } .side .bests > div { flex: 1 1 130px; } }
+@media (max-width: 700px) { .side .bests > div { flex-basis: 90px; } }
+/* Overview: the charts sit between the weekly plan and the training suggestions */
+#view-overview .grid { margin-bottom: 16px; }
+@media (min-width: 1300px) { #view-overview .grid { margin-bottom: 12px; } }

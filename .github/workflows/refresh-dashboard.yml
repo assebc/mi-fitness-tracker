@@ -34,6 +34,7 @@ jobs:
       MIFIT_REGION: ${{ vars.MIFIT_REGION }}
       ACTIVITY_CODES: ${{ vars.ACTIVITY_CODES }}
       ESTIMATE_KMH: ${{ vars.ESTIMATE_KMH }}  # km/h per activity for estimated distances, e.g. padel:2.5,football:5
+      RUN_EQUIVALENT: ${{ vars.RUN_EQUIVALENT }}  # cross-training km counted towards the weekly total, e.g. cycling:0.33
       PLAN: ${{ vars.PLAN }}                  # weekly sessions, e.g. mon:easy,wed:intervals,sat:long
       DETAIL_BACKFILL: ${{ vars.DETAIL_BACKFILL || '30' }}  # runs whose per-second detail is read per refresh
     steps:

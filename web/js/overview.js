@@ -43,7 +43,7 @@ function renderOverview() {
     return `<div class="delta ${better ? "up" : ""}">${diff > 0 ? "▲" : "▼"} ${fmt(Math.abs(diff))} vs prev.</div>`;
   };
   const tiles = [
-    ["This week", (thisWeek.total_km ?? thisWeek.km).toFixed(1), "km", `<div class="delta">${thisWeek.runs} run${thisWeek.runs === 1 ? "" : "s"}${thisWeek.sport_km ? ` + ≈${thisWeek.sport_km.toFixed(1)} km sports` : ""}</div>`],
+    ["This week", (thisWeek.total_km ?? thisWeek.km).toFixed(1), "km", `<div class="delta">${thisWeek.runs} run${thisWeek.runs === 1 ? "" : "s"}${thisWeek.sport_km ? ` + ≈${thisWeek.sport_km.toFixed(1)} km sports & cross-training` : ""}</div>`],
     ["Weekly avg (last 4 wks)", avg4 == null ? "–" : avg4.toFixed(1), "km/wk", `<div class="delta">${DATA.weeks.slice(-5, -1).map(w => Math.round(w.total_km ?? w.km)).join(" · ")} km, incl. sports</div>`],
     ["Avg pace (28 d)", fmtPace(p28), "/km", delta(p28, p56, s => fmtPace(s), true)],
     ["Runs (28 d)", runs28.length, "", `<div class="delta">${runs28.reduce((a, r) => a + r.km, 0).toFixed(0)} km total</div>`],
@@ -82,9 +82,9 @@ function renderOverview() {
   chart($("#c-weekly"), {
     x: Wk.map(w => w.week),
     series: [{ name: "Runs", values: Wk.map(w => w.km), color: "--s1", kind: "stack" },
-             { name: "Sports (est.)", values: Wk.map(w => w.sport_km || 0), color: "--s2", kind: "stack" }],
-    tip: i => `<b>Week of ${fmtDate(Wk[i].week)}</b><br>${(Wk[i].total_km ?? Wk[i].km).toFixed(1)} km total<br>Runs: ${Wk[i].km.toFixed(1)} km (${Wk[i].runs}) · longest ${Wk[i].longest.toFixed(1)} km${Wk[i].sport_km ? `<br>Sports: ≈${Wk[i].sport_km.toFixed(1)} km` : ""}`,
-    table: { cols: ["Week", "Total km", "Run km", "Sports km (est.)", "Runs", "Longest"], rows: Wk.map(w => [w.week, (w.total_km ?? w.km).toFixed(1), w.km.toFixed(1), (w.sport_km || 0).toFixed(1), w.runs, w.longest.toFixed(1)]) },
+             { name: "Sports & cross-training (est.)", values: Wk.map(w => w.sport_km || 0), color: "--s2", kind: "stack" }],
+    tip: i => `<b>Week of ${fmtDate(Wk[i].week)}</b><br>${(Wk[i].total_km ?? Wk[i].km).toFixed(1)} km total<br>Runs: ${Wk[i].km.toFixed(1)} km (${Wk[i].runs}) · longest ${Wk[i].longest.toFixed(1)} km${Wk[i].sport_km ? `<br>Sports & cross-training: ≈${Wk[i].sport_km.toFixed(1)} km` : ""}`,
+    table: { cols: ["Week", "Total km", "Run km", "Sports & cross-training km (est.)", "Runs", "Longest"], rows: Wk.map(w => [w.week, (w.total_km ?? w.km).toFixed(1), w.km.toFixed(1), (w.sport_km || 0).toFixed(1), w.runs, w.longest.toFixed(1)]) },
   });
   const pv = R.map(r => r.pace);
   chart($("#c-pace"), {

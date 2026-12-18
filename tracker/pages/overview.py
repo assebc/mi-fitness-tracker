@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from tracker.core import PLAN, SPORT_TYPES_IN_TOTAL, WEEKDAYS, mean
+from tracker.core import PLAN, RUN_EQUIVALENT, SPORT_TYPES_IN_TOTAL, WEEKDAYS, mean
 from tracker.training import describe_session, gym_days, race_km, races, regular_sport_days
 
 
@@ -26,7 +26,8 @@ def daily_series(daily, days, load_by_day) -> list[dict]:
 
 
 def weekly_totals(runs, activities, first, today) -> list[dict]:
-    """Mon-start weeks from `first` to today: run km, plus estimated km from sports (padel, football...)."""
+    """Mon-start weeks from `first` to today: run km, plus estimated km from sports (padel, football...)
+    and the run-equivalent km of cross-training such as cycling."""
     def empty_week(ws):
         return {"week": ws, "km": 0.0, "runs": 0, "longest": 0.0, "sport_km": 0.0, "total_km": 0.0}
     weeks: dict[str, dict] = {}
@@ -36,8 +37,13 @@ def weekly_totals(runs, activities, first, today) -> list[dict]:
         b["km"] = round(b["km"] + r["km"], 2); b["runs"] += 1; b["longest"] = max(b["longest"], r["km"])
     for a in activities:
         if a["type"] in SPORT_TYPES_IN_TOTAL and a.get("km_est"):
-            b = weeks.setdefault(week_of(a["date"]), empty_week(week_of(a["date"])))
-            b["sport_km"] = round(b["sport_km"] + a["km_est"], 2)
+            extra = a["km_est"]
+        elif a["type"] in RUN_EQUIVALENT and (a.get("km") or a.get("km_est")):
+            extra = (a.get("km") or a["km_est"]) * RUN_EQUIVALENT[a["type"]]
+        else:
+            continue
+        b = weeks.setdefault(week_of(a["date"]), empty_week(week_of(a["date"])))
+        b["sport_km"] = round(b["sport_km"] + extra, 2)
     for b in weeks.values():
         b["total_km"] = round(b["km"] + b["sport_km"], 2)
     week_list = []

@@ -53,6 +53,7 @@ You need a Mi Fitness account with data synced from the phone app, Python 3.12+
      It's auto-detected if unset.
    - `ACTIVITY_CODES`: how Xiaomi sport codes map to activity types (see below).
    - `ESTIMATE_KMH`: typical km/h per activity for estimated distances, e.g. `padel:2.5,football:5,tennis:3`.
+   - `RUN_EQUIVALENT`: cross-training that counts towards the weekly total, as a fraction of its km. Default `cycling:0.33`.
    - `PLAN`: your weekly running sessions, e.g. `tue:easy,thu:intervals,sun:long` (sessions: easy, intervals, tempo, long).
 7. **Create your athlete config** (optional): copy `athlete.example.json` to `athlete.json`
    and fill in your Strava profile link, personal bests, gym plan, races and objectives.

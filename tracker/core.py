@@ -1,6 +1,6 @@
 """Shared configuration, paths and the local data cache.
 
-Settings come from environment variables (see README): ACTIVITY_CODES, ESTIMATE_KMH, PLAN,
+Settings come from environment variables (see README): ACTIVITY_CODES, ESTIMATE_KMH, RUN_EQUIVALENT, PLAN,
 MIFIT_REGION. Personal settings (Strava link, bests, races, gym plan) come from athlete.json.
 """
 
@@ -59,6 +59,11 @@ WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 PLAN = [(WEEKDAYS.index(d.strip().lower()[:3]), kind.strip().lower())
         for d, kind in (p.split(":", 1) for p in (os.environ.get("PLAN", "").strip() or DEFAULT_PLAN).split(",") if ":" in p)
         if d.strip().lower()[:3] in WEEKDAYS]
+# Cross-training that stands in for running: km of it count towards the weekly total at this
+# fraction (cycling ~1/3: 18 km on the bike = ~6 km run). Override with RUN_EQUIVALENT, e.g. "cycling:0.33".
+DEFAULT_RUN_EQUIVALENT = "cycling:0.33"
+RUN_EQUIVALENT = {k.strip().lower(): float(v) for k, v in
+                  (p.split(":", 1) for p in (os.environ.get("RUN_EQUIVALENT", "").strip() or DEFAULT_RUN_EQUIVALENT).split(",") if ":" in p)}
 # Sports whose estimated distance counts towards the weekly total (running done during play)
 SPORT_TYPES_IN_TOTAL = {"padel", "football"} | (set(ESTIMATE_KMH) - {"walk", "swim"})
 

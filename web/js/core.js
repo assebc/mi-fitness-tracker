@@ -12,6 +12,7 @@ const TYPES = {
   run:      { label: "Run",       icon: "🏃", color: "--s1" },
   trail:    { label: "Trail run", icon: "⛰️", color: "--s2" },
   swim:     { label: "Swim",      icon: "🏊", color: "--s3" },
+  cycling:  { label: "Cycling",   icon: "🚴", color: "--s7" },
   hybrid:   { label: "Hybrid",    icon: "🏋️", color: "--s4" },
   padel:    { label: "Padel",     icon: "🎾", color: "--s5" },
   football: { label: "Football",  icon: "⚽", color: "--s6" },
@@ -22,7 +23,7 @@ const TYPES = {
 const T = k => TYPES[k] || { label: k ? k[0].toUpperCase() + k.slice(1).replace(/_/g, " ") : "Other", icon: "🏅", color: "--s0" };
 const icon = (k, sm) => `<span class="icon${sm ? " sm" : ""}" style="--c:var(${T(k).color})" role="img" aria-label="${T(k).label}"><i>${T(k).icon}</i></span>`;
 const fmtDur = m => { const h = Math.floor(m / 60), mm = Math.round(m % 60); return h ? `${h}h ${String(mm).padStart(2, "0")}m` : `${mm}m`; };
-const SHOWN = new Set(["run", "trail", "swim", "hybrid", "padel", "football"]);  // walks & other off by default
+const SHOWN = new Set(["run", "trail", "swim", "cycling", "hybrid", "padel", "football"]);  // walks & other off by default
 
 let DAYS = 90;
 const VIEWS = ["overview", "activities", "calendar"];

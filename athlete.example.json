@@ -1,5 +1,5 @@
 {
-  "_help": "Edit this for your own dashboard. strava_url: your Strava profile (photo and name are read from it). personal_bests: times as h:mm:ss or mm:ss, backyard as a distance (e.g. \"93 km\"); null = detect from Mi Fitness runs where possible (not possible for Hyrox or backyard). gym_plan: weekday (mon..sun) -> gym session name, shown in the weekly plan. races: planned races, each {\"date\": \"YYYY-MM-DD\", \"time\" (optional, e.g. \"18:00\"), \"name\", \"distance\" (e.g. \"42.2 km\" or \"6 h\"), \"type\" (road, trail, ultra, hyrox, backyard, triathlon, other), \"location\", \"goal\", \"url\", \"priority\" (A = main goal, B, C = training race)}; shown on the Calendar page. objectives: optional goals without a race, each {\"by\": \"YYYY-MM-DD\", \"weekly_km\": 40} and/or {\"by\": ..., \"long_run_km\": 25}; races and objectives shape the training plan on the Calendar page.",
+  "_help": "Edit this for your own dashboard. strava_url: your Strava profile (photo and name are read from it). personal_bests: times as h:mm:ss or mm:ss, backyard as a distance (e.g. \"93 km\"); null = detect from Mi Fitness runs where possible (not possible for Hyrox or backyard). gym_plan: weekday (mon..sun) -> gym session name, shown in the weekly plan. races: planned races, each {\"date\": \"YYYY-MM-DD\", \"time\" (optional, e.g. \"18:00\"), \"name\", \"distance\" (e.g. \"42.2 km\" or \"6 h\"), \"type\" (road, trail, ultra, hyrox, backyard, triathlon, other), \"location\", \"goal\", \"url\", \"priority\" (A = main goal, B, C = training race)}; shown on the Calendar page. objectives: optional goals without a race, each {\"by\": \"YYYY-MM-DD\", \"weekly_km\": 40} and/or {\"by\": ..., \"long_run_km\": 25}; races and objectives shape the training plan on the Calendar page. distances: optional km entered by hand for sessions the watch can't measure (e.g. indoor cycling), keyed by the workout's local start \"YYYY-MM-DD HH:MM\" as shown on the Activities page.",
   "strava_url": "https://www.strava.com/athletes/000000",
   "personal_bests": {
     "5k": null,
@@ -29,6 +29,9 @@
       "priority": "A"
     }
   ],
+  "distances": {
+    "2027-01-05 18:30": 18
+  },
   "objectives": [
     {
       "by": "2027-03-01",

@@ -26,6 +26,10 @@ def from_workouts(wk, first, rhr_base, hr_max, profile):
     height = (profile or {}).get("height_cm")
     stride = statistics.median(strides) if strides else (height * 0.00415 if height else 0.75)
 
+    # Distances entered by hand in athlete.json ("distances": {"YYYY-MM-DD HH:MM": km}), for
+    # sessions the watch can't measure, such as indoor cycling read off the bike's display
+    manual_km = {k.strip(): float(v) for k, v in (athlete_config().get("distances") or {}).items() if v}
+
     runs, activities = [], []
     for w in wk:
         ds = local_day(w).isoformat()
@@ -37,7 +41,7 @@ def from_workouts(wk, first, rhr_base, hr_max, profile):
         off = w.get("utc_offset_s")
         start = (datetime.fromtimestamp(w["start_epoch_s"] + off, tz=timezone.utc) if off is not None
                  else datetime.fromtimestamp(w["start_epoch_s"]))
-        km = (w.get("distance_m") or 0) / 1000
+        km = manual_km.get(f"{ds} {start:%H:%M}") or (w.get("distance_m") or 0) / 1000
         est = None
         if not km:
             if w.get("steps"):

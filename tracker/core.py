@@ -22,9 +22,9 @@ DEMO_MARKER = DATA / ".demo"  # present while ./data holds synthetic demo data
 # Activity types, mapped from Xiaomi's numeric sport codes (`source_sport_code` in
 # data/workouts.json). Mi Fitness only stores the number, so check your own codes and
 # override with the ACTIVITY_CODES environment variable in the same format.
-# Types: run, trail, swim, hybrid, padel, football, walk (anything unmapped is "other").
+# Types: run, trail, swim, cycling, hybrid, padel, football, walk (anything unmapped is "other").
 # "run" and "trail" both count towards the running stats.
-DEFAULT_ACTIVITY_CODES = "run:1,3;trail:5;swim:9;hybrid:7,8,309;padel:609;football:600;walk:2"
+DEFAULT_ACTIVITY_CODES = "run:1,3;trail:5;swim:9;cycling:7;hybrid:8,309;padel:609;football:600;walk:2"
 RUN_TYPES = {"run", "trail"}
 
 

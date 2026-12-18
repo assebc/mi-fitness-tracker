@@ -180,9 +180,12 @@ The suggestions are heuristics, not medical advice.
 
 - **Activity types:** Mi Fitness only stores a number per workout (`source_sport_code` in
   `data/workouts.json`). The default mapping is
-  `run:1,3;trail:5;swim:9;hybrid:7,8,309;padel:609;football:600;walk:2`. Your codes may
+  `run:1,3;trail:5;swim:9;cycling:7;hybrid:8,309;padel:609;football:600;walk:2`. Your codes may
   differ, so check yours and set `ACTIVITY_CODES` (environment or repo variable) in the same
   format. `run` and `trail` count towards the running stats; unmapped codes show as "Other".
+- **Distances entered by hand:** sessions without GPS or steps, such as indoor cycling, have
+  no distance in Mi Fitness. Add them to `athlete.json` as `"distances": {"2026-12-17 18:27": 18}`
+  (the workout's local start date and time, as shown on the Activities page, and km).
 - **Per-second run detail:** read from the workout's record file. mifit 0.4.0 doesn't enable
   record format version 5 (what many Xiaomi watches write), so `refresh.py` registers that
   layout at runtime (`_enable_record_v5`): a 17-byte segment header and mifit's own v5 point

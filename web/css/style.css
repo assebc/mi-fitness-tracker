@@ -263,6 +263,10 @@ header { align-items: stretch; }
 .plan-days .px { font-size: 12px; color: var(--ink2); margin-top: 4px; }
 .plan-days .pg { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--grid); font-size: 13px; }
 .plan-days .pg b { font-weight: 620; }
+.plan-days .pa { width: 100%; background: none; border: 0; border-top: 1px solid var(--grid); color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; padding-left: 0; padding-right: 0; }
+.plan-days .pa:hover b { text-decoration: underline; }
+.plan-days .pm { display: block; font-size: 12px; color: var(--ink2); }
+.plan-days .pp { font-size: 11px; color: var(--ink2); }
 .plan-days .pn { font-size: 12px; margin-top: 4px; color: var(--ink); border-left: 3px solid var(--warn); padding-left: 6px; }
 .plan-days .st { font-size: 11px; font-weight: 650; }
 .plan-days .st.done { color: var(--good-text); } .plan-days .st.missed { color: var(--ink2); }

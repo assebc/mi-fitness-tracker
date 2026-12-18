@@ -6,16 +6,23 @@ function renderPlan() {
   $("#plan-sub").textContent = `Week of ${fmtDate(P.week)} · target ≈${P.target_total} km total: ${P.run_target} km running + ≈${P.sport_est} km from your usual sports. Sized from your last 4 weeks (${P.base_total} km/week), at most +10%.`;
   const names = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
   const status = { done: "✓ Done", missed: "Missed", today: "Today", planned: "" };
+  // every activity logged on a day is listed under it; planned sport/gym show until something covers them
+  const logged = ds => (DATA.activities || []).filter(a => a.date === ds);
+  const dist = a => a.km ? (a.type === "swim" ? Math.round(a.km * 1000) + " m" : a.km.toFixed(1) + " km") : a.km_est ? `≈${a.km_est.toFixed(1)} km` : "";
   $("#plan").innerHTML = P.days.map(d => {
+    const acts = logged(d.date), ids = acts.map(a => a.id).join(",");
     const head = `<div class="pd"><span>${names[d.weekday]} ${fmtDate(d.date)}</span>${d.status && status[d.status] ? `<span class="st ${d.status}">${status[d.status]}</span>` : ""}</div>`;
-    const sport = d.sport ? `<div class="pg">${icon(d.sport, true)}<span><b>${T(d.sport).label}</b>${d.sport_done ? ' <span class="st done">✓</span>' : ""}</span></div>` : "";
-    const gym = d.gym ? `<div class="pg">${icon("hybrid", true)}<span><b>Gym</b> ${d.gym}${d.gym_done ? ' <span class="st done">✓</span>' : ""}</span></div>` : "";
+    const sport = d.sport && !d.sport_done ? `<div class="pg">${icon(d.sport, true)}<span><b>${T(d.sport).label}</b> <span class="pp">planned</span></span></div>` : "";
+    const gym = d.gym && !d.gym_done ? `<div class="pg">${icon("hybrid", true)}<span><b>Gym</b> ${d.gym} <span class="pp">planned</span></span></div>` : "";
+    const done = acts.map(a => `<button class="pg pa" data-id="${a.id}" data-ids="${ids}" title="Show details">${icon(a.type, true)}<span><b>${T(a.type).label}</b>${a.type === "hybrid" && d.gym ? ` ${d.gym}` : ""} <span class="st done">✓</span><span class="pm">${[dist(a), fmtDur(a.min)].filter(Boolean).join(" · ")}</span></span></button>`).join("");
+    const extra = sport + gym + done;
     const today = d.date === ymd(new Date()) ? " today" : "";
-    if (!d.session) return `<li class="${d.gym || d.sport ? "" : "rest"}${today}">${head}<div class="ps">${d.gym || d.sport ? "No run" : "Rest"}</div>${sport}${gym}${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}</li>`;
+    if (!d.session) return `<li class="${extra ? "" : "rest"}${today}">${head}<div class="ps">${d.gym || d.sport || acts.length ? "No run" : "Rest"}</div>${extra}</li>`;
     return `<li class="${today}">${head}<div class="ps">${SESSION[d.session] || d.session}</div>
-      <div class="pk">${d.km} <span class="unit">km</span></div><div class="px">${d.detail}</div>${sport}${gym}
-      ${d.done_km ? `<div class="px">Ran ${d.done_km} km</div>` : ""}${d.note ? `<div class="pn">${d.note}</div>` : ""}</li>`;
+      <div class="pk">${d.km} <span class="unit">km</span></div><div class="px">${d.detail}</div>
+      ${d.note ? `<div class="pn">${d.note}</div>` : ""}${extra}</li>`;
   }).join("");
+  document.querySelectorAll("#plan .pa").forEach(b => { b.onclick = () => openActivity(b.dataset.id, b.dataset.ids.split(",")); });
 }
 
 function renderOverview() {
